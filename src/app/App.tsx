@@ -1,0 +1,66 @@
+import { QueryClientProvider } from '@tanstack/react-query';
+import { useState, type ReactNode } from 'react';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router';
+import { Skeleton } from '@/components/ui/Spinner';
+import { ErrorState } from '@/components/ui/States';
+import { useMe } from '@/features/api';
+import { createQueryClient } from '@/lib/query-client';
+import { ThemeProvider } from '@/lib/theme';
+import { AdminLayout } from '@/pages/AdminLayout';
+import { AuditPage } from '@/pages/AuditPage';
+import { CashPage } from '@/pages/CashPage';
+import { DashboardPage } from '@/pages/DashboardPage';
+import { DepositsPage } from '@/pages/DepositsPage';
+import { ExitsPage } from '@/pages/ExitsPage';
+import { HoldingDetailPage, HoldingsPage } from '@/pages/HoldingsPages';
+import { LoginPage } from '@/pages/LoginPage';
+import { MemberDetailPage, MembersPage } from '@/pages/MembersPages';
+import { PortfolioPicker } from '@/pages/PortfolioPicker';
+import { ReportsPage } from '@/pages/ReportsPage';
+import { SettingsPage } from '@/pages/SettingsPage';
+import { TrackerPage } from '@/pages/TrackerPage';
+import { TransactionsPage } from '@/pages/TransactionsPage';
+import { ErrorBoundary } from './ErrorBoundary';
+
+function RequireAuth({ children }: { children: ReactNode }) {
+  const me = useMe();
+  const location = useLocation();
+  if (me.isPending) return <Skeleton className="m-6 h-96" />;
+  if (me.error) return <ErrorState error={me.error} onRetry={() => void me.refetch()} />;
+  if (!me.data) return <Navigate to={`/login?next=${encodeURIComponent(location.pathname)}`} replace />;
+  return <>{children}</>;
+}
+
+export function App() {
+  const [queryClient] = useState(createQueryClient);
+  return (
+    <ErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <ThemeProvider>
+          <BrowserRouter>
+            <Routes>
+              <Route path="login" element={<LoginPage />} />
+              <Route index element={<RequireAuth><PortfolioPicker /></RequireAuth>} />
+              <Route path="portfolios/:portfolioId" element={<RequireAuth><AdminLayout /></RequireAuth>}>
+                <Route index element={<DashboardPage />} />
+                <Route path="members" element={<MembersPage />} />
+                <Route path="members/:membershipId" element={<MemberDetailPage />} />
+                <Route path="deposits" element={<DepositsPage />} />
+                <Route path="tracker" element={<TrackerPage />} />
+                <Route path="holdings" element={<HoldingsPage />} />
+                <Route path="holdings/:holdingId" element={<HoldingDetailPage />} />
+                <Route path="transactions" element={<TransactionsPage />} />
+                <Route path="cash" element={<CashPage />} />
+                <Route path="exits" element={<ExitsPage />} />
+                <Route path="reports" element={<ReportsPage />} />
+                <Route path="settings" element={<SettingsPage />} />
+                <Route path="audit" element={<AuditPage />} />
+              </Route>
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </BrowserRouter>
+        </ThemeProvider>
+      </QueryClientProvider>
+    </ErrorBoundary>
+  );
+}
