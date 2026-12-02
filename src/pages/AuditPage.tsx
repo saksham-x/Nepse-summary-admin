@@ -20,7 +20,6 @@ const AREAS = [
   ['platform.', 'Platform admin'],
 ] as const;
 
-/** Append-only history: the database rejects any edit or delete of these rows. */
 export function AuditPage() {
   const { id } = useAdmin();
   const [action, setAction] = useState('');

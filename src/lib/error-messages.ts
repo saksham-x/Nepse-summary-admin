@@ -5,7 +5,6 @@ export interface FriendlyError {
   description: string;
 }
 
-/** Maps backend/client error codes to text an admin can act on. */
 export function describeError(error: unknown): FriendlyError {
   if (!(error instanceof ApiError)) return { title: 'Something went wrong', description: 'An unexpected error occurred in the app.' };
   switch (error.code) {
@@ -17,6 +16,11 @@ export function describeError(error: unknown): FriendlyError {
       return { title: 'Could not sign in', description: error.message };
     case 'UNAUTHENTICATED':
       return { title: 'Signed out', description: 'Please log in again.' };
+    case 'ACCOUNT_PENDING':
+      return { title: 'Waiting for approval', description: 'An admin still needs to approve your account.' };
+    case 'ACCOUNT_REJECTED':
+    case 'ACCOUNT_SUSPENDED':
+      return { title: 'Account not active', description: error.message };
     case 'READ_ONLY':
       return { title: 'Read-only', description: 'You are viewing this portfolio in support mode. Nothing can be changed.' };
     case 'FORBIDDEN':

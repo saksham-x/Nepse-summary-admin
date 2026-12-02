@@ -6,7 +6,6 @@ import { useAdminAction, useTracker } from '@/features/api';
 import { formatMonth, formatRs, formatTradeDate } from '@/lib/format';
 import { useAdmin } from './AdminLayout';
 
-/** Members × months grid with one-tap reminders. */
 export function TrackerPage() {
   const { id, canLead } = useAdmin();
   const [range, setRange] = useState({ from: '', to: '' });

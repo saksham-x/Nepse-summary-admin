@@ -3,7 +3,6 @@ import { readStored, writeStored } from './storage';
 
 export type ThemePreference = 'system' | 'light' | 'dark';
 
-// Same key and shape as the inline script in index.html, which applies the theme before first paint.
 const KEY = 'nepse-summary:preferences';
 const isStored = (v: unknown): v is { theme: ThemePreference } => ['system', 'light', 'dark'].includes((v as { theme?: string } | null)?.theme ?? '');
 

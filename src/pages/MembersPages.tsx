@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router';
 import { Card, CardHeader } from '@/components/ui/Card';
-import { Button, Field, FormError, Input, Select } from '@/components/ui/Form';
+import { Button, Field, FormError, Input, Notice, Select } from '@/components/ui/Form';
 import { ContributionBadge, DepositBadge, ExitBadge, PageHeader, PnL, Q, StatTile, Table } from '@/components/ui/kit';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { screenshotUrl, useAdminAction, useAdminMembers, useMemberDetail } from '@/features/api';
+import { GROUP_ROLE_LABEL, PERM, useCan, useSetGroupRole } from '@/features/console';
 import { formatDateNpt, formatInstantNpt, formatMonth, formatPercent, formatRs, formatUnits } from '@/lib/format';
 import type { MemberRole } from '@/types';
 import { useAdmin } from './AdminLayout';
@@ -13,36 +14,54 @@ const ROLES: MemberRole[] = ['ADMIN', 'LEADER', 'MEMBER'];
 
 export function MembersPage() {
   const { id, canAdmin, portfolio } = useAdmin();
+  const can = useCan();
+  const canSetRoles = can(PERM.GROUPS_ASSIGN_ROLES) && portfolio.status === 'ACTIVE';
   const q = useAdminMembers(id);
   const act = useAdminAction(id);
+  const setRole = useSetGroupRole(id);
   const [invite, setInvite] = useState({ email: '', role: 'MEMBER' as MemberRole });
   const [showPast, setShowPast] = useState(false);
+  const [sent, setSent] = useState<string | null>(null);
 
   const sendInvite = (e: FormEvent) => {
     e.preventDefault();
-    act.mutate({ method: 'POST', path: '/invitations', body: invite }, { onSuccess: () => setInvite({ email: '', role: 'MEMBER' }) });
+    setSent(null);
+    act.mutate({ method: 'POST', path: '/invitations', body: invite }, { onSuccess: () => { setSent(`Invitation emailed to ${invite.email}.`); setInvite({ email: '', role: 'MEMBER' }); } });
+  };
+  const resend = (invitationId: number, email: string) => {
+    setSent(null);
+    act.mutate({ method: 'POST', path: `/invitations/${invitationId}/resend` }, { onSuccess: () => setSent(`Invitation email sent again to ${email}.`) });
   };
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Members" subtitle="Roles: admins manage everything; leaders review deposits, send reminders and update prices; members only use the member site." />
+      <PageHeader
+        title="Members"
+        subtitle="Managers run the group; leaders review deposits, send reminders and update prices; investors put money in and use the member site. The same person can be in several groups, each with its own money and units."
+      />
       {canAdmin && portfolio.type !== 'SOLO' && (
         <Card>
-          <CardHeader title="Invite someone" subtitle="They accept from their member home page after signing up with this email." />
+          <CardHeader
+            title={canSetRoles ? 'Invite someone' : 'Invite an investor'}
+            subtitle="They get an email with a link. Someone new signs up with that email and is approved by an admin; then they accept from their member home page. People already in other groups can be invited too."
+          />
           <form onSubmit={sendInvite} className="flex flex-wrap items-end gap-3 p-4">
             <Field label="Email" className="min-w-56 flex-1">
               <Input type="email" value={invite.email} onChange={(e) => setInvite({ ...invite, email: e.target.value })} required />
             </Field>
-            <Field label="Role">
-              <Select value={invite.role} onChange={(e) => setInvite({ ...invite, role: e.target.value as MemberRole })}>
-                {ROLES.map((r) => <option key={r} value={r}>{r.toLowerCase()}</option>)}
-              </Select>
-            </Field>
+            {canSetRoles && (
+              <Field label="Role in this group">
+                <Select value={invite.role} onChange={(e) => setInvite({ ...invite, role: e.target.value as MemberRole })}>
+                  {ROLES.map((r) => <option key={r} value={r}>{GROUP_ROLE_LABEL[r]}</option>)}
+                </Select>
+              </Field>
+            )}
             <Button type="submit" busy={act.isPending}>Send invitation</Button>
           </form>
         </Card>
       )}
-      <FormError error={act.error} />
+      {sent && <Notice>{sent}</Notice>}
+      <FormError error={act.error ?? setRole.error} />
       <Q q={q}>
         {(d) => {
           const members = d.members.filter((m) => showPast || m.status === 'ACTIVE');
@@ -71,12 +90,12 @@ export function MembersPage() {
                           <p className="text-[11px] text-ink-3">{m.email}{m.phone ? ` · ${m.phone}` : ''}</p>
                         </td>
                         <td>
-                          {canAdmin && m.status === 'ACTIVE' ? (
-                            <Select aria-label={`Role of ${m.name}`} value={m.role} className="w-28 py-1" onChange={(e) => act.mutate({ method: 'PATCH', path: `/members/${m.membershipId}`, body: { role: e.target.value } })}>
-                              {ROLES.map((r) => <option key={r} value={r}>{r.toLowerCase()}</option>)}
+                          {canSetRoles && m.status === 'ACTIVE' ? (
+                            <Select aria-label={`Role of ${m.name}`} value={m.role} className="w-28 py-1" disabled={setRole.isPending} onChange={(e) => setRole.mutate({ membershipId: m.membershipId, role: e.target.value as MemberRole })}>
+                              {ROLES.map((r) => <option key={r} value={r}>{GROUP_ROLE_LABEL[r]}</option>)}
                             </Select>
                           ) : (
-                            <span className="text-sm">{m.status === 'ACTIVE' ? m.role.toLowerCase() : m.status.toLowerCase()}</span>
+                            <span className="text-sm">{m.status === 'ACTIVE' ? GROUP_ROLE_LABEL[m.role] : m.status.toLowerCase()}</span>
                           )}
                         </td>
                         <td className="tabular text-right">{formatRs(m.contributed)}</td>
@@ -103,8 +122,13 @@ export function MembersPage() {
                   <ul className="divide-y divide-line">
                     {d.invitations.map((i) => (
                       <li key={i.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
-                        <span>{i.email} <span className="text-xs text-ink-3">· {i.role.toLowerCase()} · sent {formatDateNpt(i.createdAt)}</span></span>
-                        {canAdmin && <Button variant="ghost" onClick={() => act.mutate({ method: 'DELETE', path: `/invitations/${i.id}` })}>Revoke</Button>}
+                        <span>{i.email} <span className="text-xs text-ink-3">· {GROUP_ROLE_LABEL[i.role]} · sent {formatDateNpt(i.createdAt)}</span></span>
+                        {canAdmin && (
+                          <span className="flex gap-1">
+                            <Button variant="ghost" onClick={() => resend(i.id, i.email)}>Resend email</Button>
+                            <Button variant="ghost" onClick={() => act.mutate({ method: 'DELETE', path: `/invitations/${i.id}` })}>Revoke</Button>
+                          </span>
+                        )}
                       </li>
                     ))}
                   </ul>
@@ -128,7 +152,7 @@ export function MemberDetailPage() {
       <Q q={q}>
         {(m) => (
           <>
-            <PageHeader title={m.name} subtitle={`${m.email}${m.phone ? ` · ${m.phone}` : ''} · ${m.role.toLowerCase()} · joined ${formatDateNpt(m.joinedAt)}${m.status !== 'ACTIVE' ? ` · ${m.status.toLowerCase()}` : ''}`} />
+            <PageHeader title={m.name} subtitle={`${m.email}${m.phone ? ` · ${m.phone}` : ''} · ${GROUP_ROLE_LABEL[m.role].toLowerCase()} · joined ${formatDateNpt(m.joinedAt)}${m.status !== 'ACTIVE' ? ` · ${m.status.toLowerCase()}` : ''}`} />
             <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
               <StatTile label="Contributed" value={formatRs(m.numbers.contributed)} />
               <StatTile label="Units" value={formatUnits(m.numbers.units)} />

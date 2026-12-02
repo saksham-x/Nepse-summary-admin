@@ -1,5 +1,3 @@
-/** Response shapes of nepse-api's account and portfolio routes (/auth, /me, /portfolios, /platform). */
-
 export type MemberRole = 'ADMIN' | 'LEADER' | 'MEMBER';
 export type PortfolioType = 'GROUP' | 'SOLO' | 'MANAGED';
 export type Language = 'en' | 'ne';
@@ -16,6 +14,9 @@ export interface CurrentUser {
   email: string;
   name: string;
   phone: string | null;
+  status: UserStatus;
+  role: RoleRef | null;
+  permissions: string[];
   platformRole: 'USER' | 'PLATFORM_ADMIN';
   isPlatformAdmin: boolean;
   adminSessionActive: boolean;
@@ -285,8 +286,6 @@ export interface ApiErrorBody {
   };
 }
 
-// --- admin-only shapes ----------------------------------------------------------
-
 export interface AdminDashboard {
   portfolio: PortfolioInfo;
   role: MemberRole;
@@ -361,4 +360,96 @@ export interface CashOverview {
 
 export interface PortfolioSettings extends PortfolioInfo {
   paymentDetails: PaymentDetails;
+}
+
+export type UserStatus = 'PENDING' | 'ACTIVE' | 'SUSPENDED' | 'REJECTED';
+
+export interface RoleRef {
+  id: number;
+  key: string;
+  name: string;
+}
+
+export interface ConsoleUser {
+  id: number;
+  name: string;
+  email: string;
+  phone: string | null;
+  status: UserStatus;
+  role: RoleRef | null;
+  groups: number;
+  managedGroups: number;
+  rejectionReason: string | null;
+  approvedAt: string | null;
+  lastLoginAt: string | null;
+  createdAt: string;
+}
+
+export interface ConsoleUserDetail extends ConsoleUser {
+  memberships: { portfolioId: number; name: string; type: PortfolioType; portfolioStatus: string; role: MemberRole; status: string; joinedAt: string }[];
+  history: AuditEntry[];
+}
+
+export interface ConsoleUsersPage {
+  data: ConsoleUser[];
+  meta: { total: number; limit: number; offset: number; counts: Partial<Record<UserStatus, number>> };
+}
+
+export interface ConsoleRole {
+  id: number;
+  key: string;
+  name: string;
+  description: string | null;
+  isSystem: boolean;
+  locked: boolean;
+  permissions: string[];
+  userCount: number;
+  createdAt: string;
+}
+
+export interface ConsolePermission {
+  id: number;
+  key: string;
+  group: string;
+  description: string | null;
+  isSystem: boolean;
+  roleCount: number;
+}
+
+export interface ConsoleGroup {
+  id: number;
+  name: string;
+  type: PortfolioType;
+  status: string;
+  members: number;
+  pendingInvitations: number;
+  managers: { id: number; name: string; email: string }[];
+  contributionAmount: number;
+  value: number;
+  createdAt: string;
+}
+
+export interface ConsoleStats {
+  users: { total: number; pending: number; active: number; suspended: number; rejected: number; new30d: number; withoutRole: number };
+  roles: { id: number; key: string; name: string; users: number }[];
+  groups: { total: number; byType: Partial<Record<PortfolioType, number>>; memberships: number; pendingInvitations: number };
+  aum: number;
+  pendingUsers: ConsoleUser[];
+  recentActivity: AuditEntry[];
+}
+
+export interface MyGroup {
+  portfolioId: number;
+  membershipId: number;
+  name: string;
+  type: PortfolioType;
+  status: string;
+  role: MemberRole;
+  joinedAt: string;
+  members: number;
+  contributionAmount: number;
+  value: number;
+  pendingDeposits: number;
+  pendingInvitations: number;
+  pendingExits: number;
 }

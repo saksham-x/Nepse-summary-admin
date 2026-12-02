@@ -28,11 +28,39 @@ Start nepse-api first, and apply its migrations (`npm run db:deploy`). Sign up o
 | `VITE_API_PROXY_TARGET` | `http://localhost:3000` | Backend address for the dev/preview proxy |
 | `VITE_MEMBER_APP_URL` | `http://localhost:5173` | The member site, for sign-up and "Open member view" links |
 
-## What's in it
+## Users, roles and permissions
+
+1. Someone signs up on the member site with name, email, mobile number and password. The account is **pending** and can't log in yet.
+2. Anyone with `users.approve` (admins) sees them under **Users → Pending**, then approves them with a role or rejects them with a reason.
+3. Roles: **admin** (everything, including roles and permissions), **manager** (creates groups and invites people by email), **user** (puts money into the groups they're invited to). Admins can create more roles and permissions under **Roles & permissions**; the permission matrix there edits them in place.
+
+The first admin comes from the seeder in nepse-api:
+
+```powershell
+cd ..\nepse-api
+npm run db:deploy
+npm run db:seed:admin          # roles, permissions, and the admin account
+```
+
+It creates `sakshampokharel1@gmail.com` (override with `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD`). If the account already exists it is made an active admin and its password is left alone; add `-- --reset-password` to reset it.
+
+| Console page | Permission |
+| --- | --- |
+| Dashboard | `dashboard.view` |
+| Users (approve, edit, suspend, delete) | `users.view`, `users.approve`, `users.update`, `users.delete` |
+| Roles & permissions | `roles.view`, `roles.manage` |
+| Groups: create / see all (read-only) | `groups.create`, `groups.view_all` |
+| Set roles inside a group (co-manager, leader) | `groups.assign_roles` (admin only by default; managers invite investors only) |
+| Audit log | `audit.view` |
+
+One person can be in many groups with a different role in each: a manager can run several groups and invest in others. Groups switches between them, and so does the group name at the top of the sidebar.
+
+The API enforces all of these, and the portal hides buttons and links a role can't use. Someone who isn't an admin can only hand out roles and permissions they hold themselves, and the last active admin can't be demoted, suspended or deleted.
+
+## Inside one group
 
 | Page | What the admin does there |
 | --- | --- |
-| Portfolio picker | Lists the portfolios you admin or lead. Create a new one (group, solo or managed, monthly amount, due day, starting unit price). |
 | Dashboard | Total invested, current value, P/L, cash, NAV, pending approvals, late payers and recent activity at a glance. |
 | Members | Invite by email, remove, change roles (admin, leader, member). Each member's contributed amount, units, share, value, returns and payment status. A member page has their contribution calendar, payment history with screenshots, unit ledger and exits. |
 | Deposits | Review queue with screenshots: approve (units issued automatically at the current NAV) or reject with a reason. Add a cash deposit manually, with the date it was received. |

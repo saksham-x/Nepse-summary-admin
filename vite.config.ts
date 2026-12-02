@@ -10,8 +10,6 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [react(), tailwindcss()],
     resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
-    // 5174 so it runs next to the public site (5173). The API is reached through the proxy, on
-    // this origin, so the session cookie (set for localhost) is shared with the public site.
     server: { port: 5174, proxy: { '/api': { target: apiTarget, changeOrigin: true } } },
     preview: { port: 4174, proxy: { '/api': { target: apiTarget, changeOrigin: true } } },
     test: { include: ['tests/**/*.test.ts'], environment: 'node' },

@@ -68,7 +68,6 @@ const CELL: Record<ContributionStatus, { icon: string; cls: string }> = {
   NOT_REQUIRED: { icon: '–', cls: 'bg-surface-2 text-ink-3' },
 };
 
-/** Tracker cell: icon + colour, with the full status in the tooltip and for screen readers. */
 export function StatusCell({ status, title }: { status: ContributionStatus; title: string }) {
   const c = CELL[status];
   return (
@@ -89,14 +88,12 @@ export function Table({ children }: { children: ReactNode }) {
   );
 }
 
-/** Loading / error / data switch for a query. */
 export function Q<T>({ q, children, height = 'h-48' }: { q: { isPending: boolean; error: unknown; data?: T; refetch: () => unknown }; children: (d: T) => ReactNode; height?: string }) {
   if (q.isPending) return <Skeleton className={height} />;
   if (q.error) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />;
   return <>{children(q.data as T)}</>;
 }
 
-/** Native <dialog> modal. */
 export function Modal({ open, onClose, title, children, wide }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {

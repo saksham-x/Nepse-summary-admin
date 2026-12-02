@@ -15,11 +15,16 @@ import { ExitsPage } from '@/pages/ExitsPage';
 import { HoldingDetailPage, HoldingsPage } from '@/pages/HoldingsPages';
 import { LoginPage } from '@/pages/LoginPage';
 import { MemberDetailPage, MembersPage } from '@/pages/MembersPages';
-import { PortfolioPicker } from '@/pages/PortfolioPicker';
 import { ReportsPage } from '@/pages/ReportsPage';
 import { SettingsPage } from '@/pages/SettingsPage';
 import { TrackerPage } from '@/pages/TrackerPage';
 import { TransactionsPage } from '@/pages/TransactionsPage';
+import { ConsoleAuditPage } from '@/pages/console/ConsoleAuditPage';
+import { ConsoleDashboard } from '@/pages/console/ConsoleDashboard';
+import { ConsoleLayout } from '@/pages/console/ConsoleLayout';
+import { GroupsPage } from '@/pages/console/GroupsPage';
+import { RolesPage } from '@/pages/console/RolesPage';
+import { UserDetailPage, UsersPage } from '@/pages/console/UsersPage';
 import { ErrorBoundary } from './ErrorBoundary';
 
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -40,7 +45,14 @@ export function App() {
           <BrowserRouter>
             <Routes>
               <Route path="login" element={<LoginPage />} />
-              <Route index element={<RequireAuth><PortfolioPicker /></RequireAuth>} />
+              <Route element={<RequireAuth><ConsoleLayout /></RequireAuth>}>
+                <Route index element={<ConsoleDashboard />} />
+                <Route path="users" element={<UsersPage />} />
+                <Route path="users/:userId" element={<UserDetailPage />} />
+                <Route path="roles" element={<RolesPage />} />
+                <Route path="groups" element={<GroupsPage />} />
+                <Route path="audit" element={<ConsoleAuditPage />} />
+              </Route>
               <Route path="portfolios/:portfolioId" element={<RequireAuth><AdminLayout /></RequireAuth>}>
                 <Route index element={<DashboardPage />} />
                 <Route path="members" element={<MembersPage />} />

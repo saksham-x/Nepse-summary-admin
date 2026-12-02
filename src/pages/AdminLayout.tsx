@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, NavLink, Outlet, useOutletContext, useParams } from 'react-router';
+import { Link, NavLink, Outlet, useLocation, useNavigate, useOutletContext, useParams } from 'react-router';
 import { Button } from '@/components/ui/Form';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Skeleton } from '@/components/ui/Spinner';
@@ -7,6 +7,7 @@ import { StatusBadge } from '@/components/ui/StatusBadge';
 import { ErrorState } from '@/components/ui/States';
 import { config } from '@/config';
 import { useDashboard, useLogout, useMe } from '@/features/api';
+import { GROUP_ROLE_LABEL } from '@/features/console';
 import { cn } from '@/lib/cn';
 import { useTheme, type ThemePreference } from '@/lib/theme';
 import type { MemberRole, PortfolioInfo } from '@/types';
@@ -16,9 +17,7 @@ export interface AdminContext {
   portfolio: PortfolioInfo;
   role: MemberRole;
   readOnly: boolean;
-  /** True when the current user may change this part (admin, not support view). */
   canAdmin: boolean;
-  /** Leaders may review deposits, send reminders and update prices. */
   canLead: boolean;
 }
 
@@ -45,13 +44,16 @@ export function AdminLayout() {
   const logout = useLogout();
   const { theme, setTheme } = useTheme();
   const [navOpen, setNavOpen] = useState(false);
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const runs = me.memberships.filter((m) => m.role !== 'MEMBER');
 
   if (dash.isPending) return <Skeleton className="m-6 h-96" />;
   if (dash.error) {
     return (
       <div className="mx-auto max-w-lg py-10">
         <ErrorState error={dash.error} onRetry={() => void dash.refetch()} />
-        <p className="text-center text-sm"><Link to="/" className="text-accent underline">Back to your portfolios</Link></p>
+        <p className="text-center text-sm"><Link to="/groups" className="text-accent underline">Back to groups</Link></p>
       </div>
     );
   }
@@ -65,8 +67,19 @@ export function AdminLayout() {
         <div className="flex items-center gap-2 px-4 py-3">
           <img src="/favicon.svg" alt="" className="size-6" />
           <div className="min-w-0 flex-1">
-            <Link to="/" className="block truncate text-sm font-semibold text-ink-1 hover:underline" title="Switch portfolio">{portfolio.name}</Link>
-            <p className="text-[11px] text-ink-3">{portfolio.type.toLowerCase()} · {readOnly ? 'support view' : role.toLowerCase()}</p>
+            {runs.length > 1 && !readOnly ? (
+              <select
+                aria-label="Switch group"
+                value={id}
+                onChange={(e) => navigate(`/portfolios/${e.target.value}${pathname.replace(/^\/portfolios\/\d+/, '').split('/').slice(0, 2).join('/')}`)}
+                className="w-full truncate rounded border-0 bg-transparent p-0 text-sm font-semibold text-ink-1 focus:ring-1 focus:ring-accent"
+              >
+                {runs.map((m) => <option key={m.portfolioId} value={m.portfolioId}>{m.portfolioName}</option>)}
+              </select>
+            ) : (
+              <Link to="/groups" className="block truncate text-sm font-semibold text-ink-1 hover:underline" title="Back to groups">{portfolio.name}</Link>
+            )}
+            <p className="text-[11px] text-ink-3">{portfolio.type.toLowerCase()} · {readOnly ? 'read-only view' : `you're ${GROUP_ROLE_LABEL[role].toLowerCase()}`}</p>
           </div>
           <button type="button" className="rounded border border-line px-2 py-1 text-xs text-ink-2 md:hidden" aria-expanded={navOpen} onClick={() => setNavOpen((o) => !o)}>Menu</button>
         </div>
@@ -88,7 +101,8 @@ export function AdminLayout() {
             ))}
           </ul>
           <div className="mt-4 space-y-2 border-t border-line px-2 pt-3">
-            <a href={`${config.memberAppUrl}/app/portfolios/${id}`} className="block text-xs text-accent underline">Open member view ↗</a>
+            <Link to="/groups" className="block text-xs text-accent underline">← Admin portal</Link>
+            {!readOnly && <a href={`${config.memberAppUrl}/app/portfolios/${id}`} className="block text-xs text-accent underline">Open member view ↗</a>}
             <SegmentedControl<ThemePreference>
               label="Theme"
               value={theme}
@@ -106,7 +120,7 @@ export function AdminLayout() {
       </aside>
       <main className="min-w-0 flex-1 px-4 py-5 md:px-6">
         {readOnly && (
-          <div className="mb-4"><StatusBadge status="warning">Support view: read-only. You can look at everything but change nothing.</StatusBadge></div>
+          <div className="mb-4"><StatusBadge status="warning">Read-only: you aren't in this group, so you can look at everything but change nothing.</StatusBadge></div>
         )}
         {portfolio.status === 'SUSPENDED' && (
           <p className="mb-4 rounded-md border border-critical/40 bg-critical/10 px-3 py-2 text-sm text-ink-1">This portfolio is suspended by the platform. It is read-only until reactivated.</p>

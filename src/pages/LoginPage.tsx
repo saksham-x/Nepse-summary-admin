@@ -24,7 +24,7 @@ export function LoginPage() {
     <div className="flex min-h-dvh items-center justify-center bg-surface-0 px-4">
       <div className="w-full max-w-sm">
         <div className="mb-5 flex items-center justify-center gap-2 font-semibold text-ink-1">
-          <img src="/favicon.svg" alt="" className="size-7" /> Portfolio admin
+          <img src="/favicon.svg" alt="" className="size-7" /> Admin portal
         </div>
         <Card className="p-6">
           <form onSubmit={submit} className="space-y-4">

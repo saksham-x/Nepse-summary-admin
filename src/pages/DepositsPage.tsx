@@ -9,7 +9,6 @@ import { formatInstantNpt, formatMonth, formatRs, formatUnits } from '@/lib/form
 import type { Deposit, DepositStatus } from '@/types';
 import { useAdmin } from './AdminLayout';
 
-/** Kathmandu calendar date/month (UTC+05:45). */
 const today = () => new Date(Date.now() + 345 * 60_000).toISOString().slice(0, 10);
 const thisMonth = () => today().slice(0, 7);
 
