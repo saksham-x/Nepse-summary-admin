@@ -6,6 +6,7 @@ import { ME_KEY, useMe } from './api';
 export const PERM = {
   DASHBOARD_VIEW: 'dashboard.view',
   USERS_VIEW: 'users.view',
+  USERS_CREATE: 'users.create',
   USERS_APPROVE: 'users.approve',
   USERS_UPDATE: 'users.update',
   USERS_DELETE: 'users.delete',
@@ -53,6 +54,13 @@ export const useConsoleUsers = (f: UserFilter) =>
     queryKey: ckey('users', f.status, f.search, f.roleId, f.offset),
     queryFn: ({ signal }) => apiGet<ConsoleUsersPage>(`${C}/users`, { params: { status: f.status || undefined, search: f.search || undefined, roleId: f.roleId || undefined, offset: f.offset, limit: 50 }, signal }),
     placeholderData: (prev) => prev,
+  });
+
+export const useUserCounts = (enabled = true) =>
+  useQuery({
+    queryKey: ckey('users', 'counts'),
+    queryFn: async ({ signal }) => (await apiGet<ConsoleUsersPage>(`${C}/users`, { params: { limit: 1 }, signal })).meta.counts,
+    enabled,
   });
 
 export const useConsoleUser = (id: number) => useQuery({ queryKey: ckey('user', id), queryFn: ({ signal }) => apiData<ConsoleUserDetail>(`${C}/users/${id}`, { signal }) });
