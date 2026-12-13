@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { Card } from '@/components/ui/Card';
+import { DataTable, CellMain } from '@/components/ui/DataTable';
 import { Button, Field, FormError, Input, Select, Textarea } from '@/components/ui/Form';
-import { Modal, PageHeader, Q, Table } from '@/components/ui/kit';
-import { EmptyState } from '@/components/ui/States';
+import { Modal, PageHeader, Q } from '@/components/ui/kit';
 import { useAdminAction, useAdminHoldings, useTransactions } from '@/features/api';
 import { formatPrice, formatRs, formatTradeDate, formatUnits } from '@/lib/format';
 import type { Transaction } from '@/types';
@@ -139,40 +139,50 @@ export function TransactionsPage() {
         <Q q={q}>
           {(rows) => {
             const list = rows.filter((t) => !filter || t.type === filter);
-            return list.length === 0 ? (
-              <EmptyState title="No transactions" />
-            ) : (
-              <Table>
-                <thead><tr><th>Date</th><th>Type</th><th>Asset</th><th className="text-right!">Qty</th><th className="text-right!">Price / amount</th><th className="text-right!">Fees</th><th>Note</th><th /></tr></thead>
-                <tbody>
-                  {list.map((t) => {
-                    const reversed = t.status === 'REVERSED';
-                    return (
-                      <tr key={t.id} className={reversed ? 'opacity-60' : undefined}>
-                        <td className="text-xs whitespace-nowrap">{formatTradeDate(t.date)}<p className="text-[11px] text-ink-3">#{t.id}</p></td>
-                        <td className={reversed ? 'line-through' : undefined}>{label(t.type)}</td>
-                        <td className="text-sm">{t.holdingName ?? '—'}</td>
-                        <td className="tabular text-right">{t.quantity !== null ? formatUnits(t.quantity) : '—'}</td>
-                        <td className="tabular text-right">{t.price !== null ? formatPrice(t.price) : formatRs(t.amount)}</td>
-                        <td className="tabular text-right">{t.fees ? formatPrice(t.fees) : '—'}</td>
-                        <td className="max-w-xs min-w-48 text-xs whitespace-normal text-ink-2">
-                          {t.note}
-                          {reversed && <p className="mt-0.5 text-critical">Reversed: {t.reverseNote}</p>}
-                        </td>
-                        <td className="whitespace-nowrap">
-                          {canAdmin && !reversed && !t.linked && (
-                            <div className="flex justify-end">
-                              <Button variant="ghost" onClick={() => setEditing(t)}>Edit</Button>
-                              <Button variant="ghost" onClick={() => setReversing(t)}>Reverse</Button>
-                            </div>
-                          )}
-                          {t.linked && <span className="text-[11px] text-ink-3">via {t.linked === 'deposit' ? 'Deposits' : 'Exits'}</span>}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </Table>
+            return (
+              <DataTable
+                label="Transactions"
+                rows={list}
+                rowKey={(t) => t.id}
+                rowClassName={(t) => (t.status === 'REVERSED' ? 'opacity-60' : undefined)}
+                empty="No transactions"
+                columns={[
+                  { key: 'date', header: 'Date', cell: (t) => <CellMain sub={`#${t.id}`} className="text-xs font-normal">{formatTradeDate(t.date)}</CellMain> },
+                  { key: 'type', header: 'Type', cell: (t) => <span className={t.status === 'REVERSED' ? 'line-through' : undefined}>{label(t.type)}</span> },
+                  { key: 'asset', header: 'Asset', cell: (t) => t.holdingName ?? '—' },
+                  { key: 'qty', header: 'Qty', numeric: true, cell: (t) => (t.quantity !== null ? formatUnits(t.quantity) : '—') },
+                  { key: 'price', header: 'Price / amount', numeric: true, cell: (t) => (t.price !== null ? formatPrice(t.price) : formatRs(t.amount)) },
+                  { key: 'fees', header: 'Fees', numeric: true, cell: (t) => (t.fees ? formatPrice(t.fees) : '—') },
+                  {
+                    key: 'note',
+                    header: 'Note',
+                    meta: true,
+                    wrap: true,
+                    className: 'max-w-xs min-w-48',
+                    cell: (t) => (
+                      <>
+                        {t.note}
+                        {t.status === 'REVERSED' && <p className="mt-0.5 text-critical">Reversed: {t.reverseNote}</p>}
+                      </>
+                    ),
+                  },
+                  {
+                    key: 'actions',
+                    actions: true,
+                    cell: (t) =>
+                      t.linked ? (
+                        <span className="text-[11px] text-ink-3">via {t.linked === 'deposit' ? 'Deposits' : 'Exits'}</span>
+                      ) : (
+                        canAdmin && t.status !== 'REVERSED' && (
+                          <>
+                            <Button variant="ghost" onClick={() => setEditing(t)}>Edit</Button>
+                            <Button variant="ghost" onClick={() => setReversing(t)}>Reverse</Button>
+                          </>
+                        )
+                      ),
+                  },
+                ]}
+              />
             );
           }}
         </Q>

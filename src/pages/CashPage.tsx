@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { Card, CardHeader } from '@/components/ui/Card';
+import { DataTable, CellMain } from '@/components/ui/DataTable';
+import { EmptyState } from '@/components/ui/States';
 import { Button, Field, FormError, Input, Select, Textarea } from '@/components/ui/Form';
-import { Modal, PageHeader, Q, StatTile, Table } from '@/components/ui/kit';
+import { Modal, PageHeader, Q, StatTile } from '@/components/ui/kit';
 import { useAdminAction, useCash } from '@/features/api';
 import { formatDateNpt, formatRs, formatRsSigned, formatTradeDate } from '@/lib/format';
 import type { CashAccount } from '@/types';
@@ -66,29 +68,29 @@ export function CashPage() {
             </div>
             <Card>
               <CardHeader title="Accounts" />
-              {c.accounts.length === 0 ? <p className="px-4 py-4 text-sm text-ink-3">Add the bank, broker and eSewa accounts that hold the group's money.</p> : (
-                <Table>
-                  <thead><tr><th>Account</th><th>Kind</th><th className="text-right!">Balance</th><th>As of</th><th /></tr></thead>
-                  <tbody>
-                    {c.accounts.map((a) => (
-                      <tr key={a.id}>
-                        <td className="font-medium">{a.name}<p className="text-[11px] font-normal text-ink-3">{a.accountRef}</p></td>
-                        <td className="text-xs">{a.kind.toLowerCase()}</td>
-                        <td className="tabular text-right">{formatRs(a.balance)}</td>
-                        <td className="text-xs">{formatTradeDate(a.balanceAsOf)}</td>
-                        <td>
-                          {canAdmin && (
-                            <div className="flex justify-end gap-1">
-                              <Button variant="ghost" onClick={() => setEditing(a)}>Update balance</Button>
-                              <Button variant="ghost" onClick={() => window.confirm(`Remove ${a.name}?`) && act.mutate({ method: 'DELETE', path: `/cash/accounts/${a.id}` })}>Remove</Button>
-                            </div>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </Table>
-              )}
+              <DataTable
+                label="Accounts"
+                rows={c.accounts}
+                rowKey={(a) => a.id}
+                empty={<EmptyState title="No accounts yet">Add the bank, broker and eSewa accounts that hold the group's money.</EmptyState>}
+                columns={[
+                  { key: 'account', header: 'Account', cell: (a) => <CellMain sub={a.accountRef}>{a.name}</CellMain> },
+                  { key: 'kind', header: 'Kind', meta: true, cell: (a) => a.kind.toLowerCase() },
+                  { key: 'balance', header: 'Balance', numeric: true, cell: (a) => formatRs(a.balance) },
+                  { key: 'asOf', header: 'As of', meta: true, cell: (a) => formatTradeDate(a.balanceAsOf) },
+                  {
+                    key: 'actions',
+                    actions: true,
+                    hidden: !canAdmin,
+                    cell: (a) => (
+                      <>
+                        <Button variant="ghost" onClick={() => setEditing(a)}>Update balance</Button>
+                        <Button variant="ghost" onClick={() => window.confirm(`Remove ${a.name}?`) && act.mutate({ method: 'DELETE', path: `/cash/accounts/${a.id}` })}>Remove</Button>
+                      </>
+                    ),
+                  },
+                ]}
+              />
             </Card>
             <div className="grid gap-4 lg:grid-cols-2">
               <Card>

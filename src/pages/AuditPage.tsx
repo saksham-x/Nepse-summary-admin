@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Card } from '@/components/ui/Card';
-import { Button, Select } from '@/components/ui/Form';
-import { Q, Table } from '@/components/ui/kit';
+import { DataTable, Pager } from '@/components/ui/DataTable';
+import { Select } from '@/components/ui/Form';
+import { Q } from '@/components/ui/kit';
 import { useAudit } from '@/features/api';
 import { formatInstantNpt } from '@/lib/format';
 import { useAdmin } from './AdminLayout';
@@ -35,33 +36,44 @@ export function AuditPage() {
       <Card>
         <Q q={q}>
           {(r) => (
-            <>
-              <Table>
-                <thead><tr><th>When</th><th>Who</th><th>Action</th><th>What</th></tr></thead>
-                <tbody>
-                  {r.data.map((a) => (
-                    <tr key={a.id}>
-                      <td className="text-xs whitespace-nowrap">{formatInstantNpt(a.createdAt)}</td>
-                      <td className="text-sm">{a.actorName ?? 'system'}</td>
-                      <td className="font-mono text-xs">{a.action}</td>
-                      <td className="max-w-xl text-sm whitespace-normal text-ink-1">
-                        {a.summary}
-                        {a.data !== null && a.data !== undefined && (
-                          <details className="mt-1">
-                            <summary className="cursor-pointer text-[11px] text-ink-3">Details</summary>
-                            <pre className="mt-1 max-h-48 overflow-auto rounded bg-surface-2 p-2 text-[11px]">{JSON.stringify(a.data, null, 2)}</pre>
-                          </details>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </Table>
-              <div className="flex justify-between border-t border-line p-3">
-                <Button variant="secondary" disabled={cursors.length === 0} onClick={() => setCursors((c) => c.slice(0, -1))}>Newer</Button>
-                <Button variant="secondary" disabled={!r.meta.hasMore} onClick={() => r.meta.nextBefore && setCursors((c) => [...c, r.meta.nextBefore!])}>Older</Button>
-              </div>
-            </>
+            <DataTable
+              label="Audit log"
+              rows={r.data}
+              rowKey={(a) => a.id}
+              empty="Nothing recorded yet"
+              columns={[
+                { key: 'when', header: 'When', meta: true, cell: (a) => formatInstantNpt(a.createdAt) },
+                { key: 'who', header: 'Who', cell: (a) => a.actorName ?? 'system' },
+                { key: 'action', header: 'Action', className: 'font-mono text-xs', cell: (a) => a.action },
+                {
+                  key: 'what',
+                  header: 'What',
+                  wrap: true,
+                  className: 'max-w-xl',
+                  cell: (a) => (
+                    <>
+                      {a.summary}
+                      {a.data !== null && a.data !== undefined && (
+                        <details className="mt-1">
+                          <summary className="cursor-pointer text-[11px] text-ink-3">Details</summary>
+                          <pre className="mt-1 max-h-48 overflow-auto rounded bg-surface-2 p-2 text-[11px]">{JSON.stringify(a.data, null, 2)}</pre>
+                        </details>
+                      )}
+                    </>
+                  ),
+                },
+              ]}
+              footer={
+                <Pager
+                  hasPrev={cursors.length > 0}
+                  hasNext={r.meta.hasMore}
+                  onPrev={() => setCursors((c) => c.slice(0, -1))}
+                  onNext={() => r.meta.nextBefore && setCursors((c) => [...c, r.meta.nextBefore!])}
+                  prevLabel="Newer"
+                  nextLabel="Older"
+                />
+              }
+            />
           )}
         </Q>
       </Card>

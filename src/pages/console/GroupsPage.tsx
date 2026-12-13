@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { Card } from '@/components/ui/Card';
+import { DataTable, CellMain } from '@/components/ui/DataTable';
 import { Button, Field, FormError, Input, Select } from '@/components/ui/Form';
-import { Modal, PageHeader, Q, Table } from '@/components/ui/kit';
+import { Modal, PageHeader, Q } from '@/components/ui/kit';
 import { EmptyState } from '@/components/ui/States';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { Tabs } from '@/components/ui/Tabs';
@@ -70,29 +71,31 @@ function AllGroups() {
         <Input type="search" aria-label="Search groups" placeholder="Search groups" value={search} onChange={(e) => setSearch(e.target.value)} className="h-8 w-64 py-1" />
       </div>
       <Q q={q}>
-        {(rows) =>
-          rows.length === 0 ? <EmptyState title="No groups yet" /> : (
-            <Table>
-              <thead><tr><th>Group</th><th>Manager</th><th>Members</th><th>Monthly</th><th>Value</th><th>Created</th></tr></thead>
-              <tbody>
-                {rows.map((g) => (
-                  <tr key={g.id}>
-                    <td>
-                      <Link to={`/portfolios/${g.id}`} className="font-medium text-ink-1 hover:underline">{g.name}</Link>{' '}
-                      <span className="text-xs text-ink-3">{g.type.toLowerCase()}</span>
-                      {g.status === 'SUSPENDED' && <> <StatusBadge status="critical">Suspended</StatusBadge></>}
-                    </td>
-                    <td className="text-xs text-ink-2">{g.managers.map((m) => m.name).join(', ') || '—'}</td>
-                    <td className="tabular text-sm">{g.members}{g.pendingInvitations > 0 && <span className="text-xs text-ink-3"> +{g.pendingInvitations} invited</span>}</td>
-                    <td className="tabular text-sm">{formatRs(g.contributionAmount)}</td>
-                    <td className="tabular text-sm">{formatRs(g.value)}</td>
-                    <td className="text-xs">{formatDateNpt(g.createdAt)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </Table>
-          )
-        }
+        {(rows) => (
+          <DataTable
+            label="All groups"
+            rows={rows}
+            rowKey={(g) => g.id}
+            empty={search ? 'No groups match' : 'No groups yet'}
+            columns={[
+              {
+                key: 'group',
+                header: 'Group',
+                cell: (g) => (
+                  <CellMain sub={g.type.toLowerCase()}>
+                    <Link to={`/portfolios/${g.id}`} className="hover:underline">{g.name}</Link>
+                    {g.status === 'SUSPENDED' && <> <StatusBadge status="critical">Suspended</StatusBadge></>}
+                  </CellMain>
+                ),
+              },
+              { key: 'manager', header: 'Manager', meta: true, cell: (g) => g.managers.map((m) => m.name).join(', ') || '—' },
+              { key: 'members', header: 'Members', numeric: true, cell: (g) => <>{g.members}{g.pendingInvitations > 0 && <span className="text-xs text-ink-3"> +{g.pendingInvitations} invited</span>}</> },
+              { key: 'monthly', header: 'Monthly', numeric: true, cell: (g) => formatRs(g.contributionAmount) },
+              { key: 'value', header: 'Value', numeric: true, cell: (g) => formatRs(g.value) },
+              { key: 'created', header: 'Created', meta: true, hideBelow: 'md', cell: (g) => formatDateNpt(g.createdAt) },
+            ]}
+          />
+        )}
       </Q>
     </Card>
   );

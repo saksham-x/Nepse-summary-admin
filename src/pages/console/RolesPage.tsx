@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { Card } from '@/components/ui/Card';
+import { DataTable, CellMain, type Column } from '@/components/ui/DataTable';
 import { Button, Field, FormError, Input, Textarea } from '@/components/ui/Form';
-import { Modal, PageHeader, Q, Table } from '@/components/ui/kit';
+import { Modal, PageHeader, Q } from '@/components/ui/kit';
 import { Tabs } from '@/components/ui/Tabs';
 import { PERM, useCan, useConsoleAction, usePermissions, useRoles } from '@/features/console';
 import type { ConsolePermission, ConsoleRole } from '@/types';
@@ -174,53 +175,42 @@ export function RolesPage() {
               }}
             >
               {({ perms, roles: rs }) => (
-                <Table>
-                  <thead>
-                    <tr>
-                      <th>Permission</th>
-                      {rs.map((r) => <th key={r.id} className="text-center!">{r.name}</th>)}
-                      {manage && <th />}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {grouped(perms).map(([group, list]) => [
-                      <tr key={`g-${group}`} className="bg-surface-2/60">
-                        <td colSpan={rs.length + 2} className="text-[11px] font-semibold tracking-wide text-ink-3 uppercase">{group}</td>
-                      </tr>,
-                      ...list.map((p) => (
-                        <tr key={p.key}>
-                          <td>
-                            <span className="text-ink-1">{p.description ?? p.key}</span>
-                            <span className="block font-mono text-[11px] text-ink-3">{p.key}{!p.isSystem && ' · custom'}</span>
-                          </td>
-                          {rs.map((r) => {
-                            const on = r.permissions.includes(p.key);
-                            if (!manage || r.locked) {
-                              return (
-                                <td key={r.id} className="text-center">
-                                  {on ? <span className="font-semibold text-good" aria-label={`${r.name} has ${p.key}`}>✓</span> : <span className="text-ink-3" aria-label={`${r.name} lacks ${p.key}`}>–</span>}
-                                </td>
-                              );
-                            }
-                            return (
-                              <td key={r.id} className="text-center">
-                                <input
-                                  type="checkbox"
-                                  aria-label={`${r.name}: ${p.key}`}
-                                  className="size-4 accent-[var(--accent)]"
-                                  checked={on}
-                                  disabled={act.isPending}
-                                  onChange={() => toggle(r, p.key)}
-                                />
-                              </td>
-                            );
-                          })}
-                          {manage && <td className="text-right">{!p.isSystem && <Button variant="ghost" onClick={() => removePermission(p)}>Delete</Button>}</td>}
-                        </tr>
-                      )),
-                    ])}
-                  </tbody>
-                </Table>
+                <DataTable
+                  label="Permission matrix"
+                  rows={grouped(perms).flatMap(([, list]) => list)}
+                  rowKey={(p) => p.key}
+                  groupBy={(p) => p.group}
+                  columns={[
+                    {
+                      key: 'permission',
+                      header: 'Permission',
+                      sticky: true,
+                      cell: (p) => <CellMain sub={<span className="font-mono">{p.key}{!p.isSystem && ' · custom'}</span>}><span className="font-normal">{p.description ?? p.key}</span></CellMain>,
+                    },
+                    ...rs.map((r): Column<ConsolePermission> => ({
+                      key: `role-${r.id}`,
+                      header: r.name,
+                      align: 'center',
+                      cell: (p) => {
+                        const on = r.permissions.includes(p.key);
+                        if (!manage || r.locked) {
+                          return on ? <span className="font-semibold text-good" aria-label={`${r.name} has ${p.key}`}>✓</span> : <span className="text-ink-3" aria-label={`${r.name} lacks ${p.key}`}>–</span>;
+                        }
+                        return (
+                          <input
+                            type="checkbox"
+                            aria-label={`${r.name}: ${p.key}`}
+                            className="size-4 accent-[var(--accent)]"
+                            checked={on}
+                            disabled={act.isPending}
+                            onChange={() => toggle(r, p.key)}
+                          />
+                        );
+                      },
+                    })),
+                    { key: 'actions', actions: true, hidden: !manage, cell: (p) => !p.isSystem && <Button variant="ghost" onClick={() => removePermission(p)}>Delete</Button> },
+                  ]}
+                />
               )}
             </Q>
           </Card>

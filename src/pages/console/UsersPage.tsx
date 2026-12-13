@@ -1,8 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { Card } from '@/components/ui/Card';
+import { DataTable, CellMain, Pager } from '@/components/ui/DataTable';
 import { Button, Field, FormError, Input, Select, Textarea } from '@/components/ui/Form';
-import { Modal, PageHeader, Q, Table } from '@/components/ui/kit';
+import { Modal, PageHeader, Q } from '@/components/ui/kit';
 import { EmptyState } from '@/components/ui/States';
 import { Tabs } from '@/components/ui/Tabs';
 import { useMe } from '@/features/api';
@@ -214,39 +215,41 @@ export function UsersPage() {
       >
         <Card>
           <Q q={q}>
-            {(r) =>
-              r.data.length === 0 ? (
-                <EmptyState title={filter.status === 'PENDING' ? 'No sign-ups waiting' : 'No users match'}>
-                  {filter.status === 'PENDING' ? null : 'Try another tab or search.'}
-                </EmptyState>
-              ) : (
-                <>
-                  <Table>
-                    <thead><tr><th>Name</th><th>Contact</th><th>Role</th><th>Status</th><th>Groups</th><th>{filter.status === 'PENDING' ? 'Signed up' : 'Last login'}</th><th /></tr></thead>
-                    <tbody>
-                      {r.data.map((u) => (
-                        <tr key={u.id}>
-                          <td><Link to={`/users/${u.id}`} className="font-medium text-ink-1 hover:underline">{u.name}</Link></td>
-                          <td className="text-xs text-ink-2">{u.email}<br />{u.phone ?? '—'}</td>
-                          <td><RoleChip role={u.role} /></td>
-                          <td><UserStatusBadge status={u.status} /></td>
-                          <td className="tabular text-sm">{u.groups}{u.managedGroups > 0 && <span className="text-xs text-ink-3"> ({u.managedGroups} managed)</span>}</td>
-                          <td className="text-xs whitespace-nowrap text-ink-2">{filter.status === 'PENDING' ? formatInstantNpt(u.createdAt) : u.lastLoginAt ? formatInstantNpt(u.lastLoginAt) : 'Never'}</td>
-                          <td className="text-right"><UserActions user={u} /></td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </Table>
-                  <div className="flex items-center justify-between border-t border-line p-3 text-xs text-ink-3">
-                    <span>{r.meta.offset + 1}–{r.meta.offset + r.data.length} of {r.meta.total}</span>
-                    <span className="flex gap-2">
-                      <Button variant="secondary" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - r.meta.limit))}>Previous</Button>
-                      <Button variant="secondary" disabled={r.meta.offset + r.data.length >= r.meta.total} onClick={() => setOffset(offset + r.meta.limit)}>Next</Button>
-                    </span>
-                  </div>
-                </>
-              )
-            }
+            {(r) => (
+              <DataTable
+                label="Users"
+                rows={r.data}
+                rowKey={(u) => u.id}
+                empty={
+                  <EmptyState title={filter.status === 'PENDING' ? 'No sign-ups waiting' : 'No users match'}>
+                    {filter.status === 'PENDING' ? null : 'Try another tab or search.'}
+                  </EmptyState>
+                }
+                columns={[
+                  { key: 'name', header: 'Name', cell: (u) => <CellMain><Link to={`/users/${u.id}`} className="hover:underline">{u.name}</Link></CellMain> },
+                  { key: 'contact', header: 'Contact', meta: true, cell: (u) => <>{u.email}<br />{u.phone ?? '—'}</> },
+                  { key: 'role', header: 'Role', cell: (u) => <RoleChip role={u.role} /> },
+                  { key: 'status', header: 'Status', cell: (u) => <UserStatusBadge status={u.status} /> },
+                  { key: 'groups', header: 'Groups', numeric: true, cell: (u) => <>{u.groups}{u.managedGroups > 0 && <span className="text-xs text-ink-3"> ({u.managedGroups} managed)</span>}</> },
+                  {
+                    key: 'seen',
+                    header: filter.status === 'PENDING' ? 'Signed up' : 'Last login',
+                    meta: true,
+                    cell: (u) => (filter.status === 'PENDING' ? formatInstantNpt(u.createdAt) : u.lastLoginAt ? formatInstantNpt(u.lastLoginAt) : 'Never'),
+                  },
+                  { key: 'actions', actions: true, cell: (u) => <UserActions user={u} /> },
+                ]}
+                footer={
+                  <Pager
+                    info={`${r.meta.offset + 1}–${r.meta.offset + r.data.length} of ${r.meta.total}`}
+                    hasPrev={offset > 0}
+                    hasNext={r.meta.offset + r.data.length < r.meta.total}
+                    onPrev={() => setOffset(Math.max(0, offset - r.meta.limit))}
+                    onNext={() => setOffset(offset + r.meta.limit)}
+                  />
+                }
+              />
+            )}
           </Q>
         </Card>
       </Tabs>
@@ -301,26 +304,22 @@ export function UserDetailPage() {
             >
               {tab === 'groups' ? (
                 <Card>
-                  {u.memberships.length === 0 ? (
-                    <EmptyState title="Not in any group yet">A group manager can invite them from the group's Members tab.</EmptyState>
-                  ) : (
-                    <Table>
-                      <thead><tr><th>Group</th><th>Role</th><th>Status</th><th>Joined</th></tr></thead>
-                      <tbody>
-                        {u.memberships.map((m) => (
-                          <tr key={m.portfolioId}>
-                            <td>
-                              {canOpenGroups ? <Link to={`/portfolios/${m.portfolioId}`} className="text-ink-1 hover:underline">{m.name}</Link> : <span className="text-ink-1">{m.name}</span>}{' '}
-                              <span className="text-xs text-ink-3">{m.type.toLowerCase()}</span>
-                            </td>
-                            <td className="text-sm">{GROUP_ROLE_LABEL[m.role]}</td>
-                            <td className="text-xs">{m.status.toLowerCase()}</td>
-                            <td className="text-xs">{formatDateNpt(m.joinedAt)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </Table>
-                  )}
+                  <DataTable
+                    label="Groups"
+                    rows={u.memberships}
+                    rowKey={(m) => m.portfolioId}
+                    empty={<EmptyState title="Not in any group yet">A group manager can invite them from the group's Members tab.</EmptyState>}
+                    columns={[
+                      {
+                        key: 'group',
+                        header: 'Group',
+                        cell: (m) => <CellMain sub={m.type.toLowerCase()}>{canOpenGroups ? <Link to={`/portfolios/${m.portfolioId}`} className="hover:underline">{m.name}</Link> : m.name}</CellMain>,
+                      },
+                      { key: 'role', header: 'Role', cell: (m) => GROUP_ROLE_LABEL[m.role] },
+                      { key: 'status', header: 'Status', meta: true, cell: (m) => m.status.toLowerCase() },
+                      { key: 'joined', header: 'Joined', meta: true, cell: (m) => formatDateNpt(m.joinedAt) },
+                    ]}
+                  />
                 </Card>
               ) : (
                 <Card>

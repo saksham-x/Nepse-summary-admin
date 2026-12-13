@@ -12,6 +12,6 @@ export default defineConfig(({ mode }) => {
     resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
     server: { port: 5174, proxy: { '/api': { target: apiTarget, changeOrigin: true } } },
     preview: { port: 4174, proxy: { '/api': { target: apiTarget, changeOrigin: true } } },
-    test: { include: ['tests/**/*.test.ts'], environment: 'node' },
+    test: { include: ['tests/**/*.test.{ts,tsx}'], environment: 'node' },
   };
 });

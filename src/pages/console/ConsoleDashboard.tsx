@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Link, Navigate } from 'react-router';
 import { Card, CardHeader } from '@/components/ui/Card';
-import { PageHeader, Q, StatTile, Table } from '@/components/ui/kit';
-import { EmptyState } from '@/components/ui/States';
+import { DataTable, CellMain } from '@/components/ui/DataTable';
+import { PageHeader, Q, StatTile } from '@/components/ui/kit';
 import { Tabs } from '@/components/ui/Tabs';
 import { PERM, useCan, useConsoleStats } from '@/features/console';
 import { formatInstantNpt, formatRs } from '@/lib/format';
@@ -43,23 +43,18 @@ export function ConsoleDashboard() {
                 <div className="grid gap-5 lg:grid-cols-3">
                   <Card className="lg:col-span-2">
                     <CardHeader title="Sign-ups waiting for approval" actions={can(PERM.USERS_VIEW) ? <Link to="/users?status=PENDING" className="text-xs text-accent underline">See all</Link> : undefined} />
-                    {s.pendingUsers.length === 0 ? (
-                      <EmptyState title="Nobody is waiting" />
-                    ) : (
-                      <Table>
-                        <thead><tr><th>Name</th><th>Contact</th><th>Signed up</th><th /></tr></thead>
-                        <tbody>
-                          {s.pendingUsers.map((u) => (
-                            <tr key={u.id}>
-                              <td>{can(PERM.USERS_VIEW) ? <Link to={`/users/${u.id}`} className="font-medium text-ink-1 hover:underline">{u.name}</Link> : <span className="font-medium text-ink-1">{u.name}</span>}</td>
-                              <td className="text-xs text-ink-2">{u.email}<br />{u.phone ?? '—'}</td>
-                              <td className="text-xs whitespace-nowrap text-ink-2">{formatInstantNpt(u.createdAt)}</td>
-                              <td className="text-right">{can(PERM.USERS_APPROVE) && <ApproveButtons user={u} />}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </Table>
-                    )}
+                    <DataTable
+                      label="Sign-ups waiting for approval"
+                      rows={s.pendingUsers}
+                      rowKey={(u) => u.id}
+                      empty="Nobody is waiting"
+                      columns={[
+                        { key: 'name', header: 'Name', cell: (u) => <CellMain>{can(PERM.USERS_VIEW) ? <Link to={`/users/${u.id}`} className="hover:underline">{u.name}</Link> : u.name}</CellMain> },
+                        { key: 'contact', header: 'Contact', meta: true, cell: (u) => <>{u.email}<br />{u.phone ?? '—'}</> },
+                        { key: 'signedUp', header: 'Signed up', meta: true, cell: (u) => formatInstantNpt(u.createdAt) },
+                        { key: 'actions', actions: true, hidden: !can(PERM.USERS_APPROVE), cell: (u) => <ApproveButtons user={u} /> },
+                      ]}
+                    />
                   </Card>
 
                   <Card>

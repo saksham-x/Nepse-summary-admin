@@ -81,16 +81,6 @@ export function StatusCell({ status, title }: { status: ContributionStatus; titl
   );
 }
 
-export function Table({ children }: { children: ReactNode }) {
-  return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-max text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_th]:text-xs [&_th]:font-medium [&_th]:text-ink-3 [&_tbody_tr]:border-t [&_tbody_tr]:border-line">
-        {children}
-      </table>
-    </div>
-  );
-}
-
 export function Q<T>({ q, children, height = 'h-48' }: { q: { isPending: boolean; error: unknown; data?: T; refetch: () => unknown }; children: (d: T) => ReactNode; height?: string }) {
   if (q.isPending) return <Skeleton className={height} />;
   if (q.error) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />;

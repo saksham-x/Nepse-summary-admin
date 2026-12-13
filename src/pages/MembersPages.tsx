@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router';
 import { Card, CardHeader } from '@/components/ui/Card';
+import { DataTable, CellMain } from '@/components/ui/DataTable';
 import { Button, Field, FormError, Input, Notice, Select } from '@/components/ui/Form';
-import { ContributionBadge, DepositBadge, ExitBadge, PageHeader, PnL, Q, StatTile, Table } from '@/components/ui/kit';
+import { ContributionBadge, DepositBadge, ExitBadge, PageHeader, PnL, Q, StatTile } from '@/components/ui/kit';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { screenshotUrl, useAdminAction, useAdminMembers, useMemberDetail } from '@/features/api';
 import { GROUP_ROLE_LABEL, PERM, useCan, useSetGroupRole } from '@/features/console';
@@ -69,45 +70,52 @@ export function MembersPage() {
                     </label>
                   }
                 />
-                <Table>
-                  <thead>
-                    <tr>
-                      <th>Member</th><th>Role</th><th className="text-right!">Contributed</th><th className="text-right!">Units</th><th className="text-right!">Share</th><th className="text-right!">Value</th><th className="text-right!">Returns</th><th>Payments</th><th />
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {members.map((m) => (
-                      <tr key={m.membershipId} className={m.status !== 'ACTIVE' ? 'opacity-60' : undefined}>
-                        <td>
-                          <Link to={String(m.membershipId)} className="font-medium text-ink-1 hover:underline">{m.name}</Link>
-                          <p className="text-[11px] text-ink-3">{m.email}{m.phone ? ` · ${m.phone}` : ''}</p>
-                        </td>
-                        <td>
-                          {canSetRoles && m.status === 'ACTIVE' ? (
-                            <Select aria-label={`Role of ${m.name}`} value={m.role} className="w-28 py-1" disabled={setRole.isPending} onChange={(e) => setRole.mutate({ membershipId: m.membershipId, role: e.target.value as MemberRole })}>
-                              {ROLES.map((r) => <option key={r} value={r}>{GROUP_ROLE_LABEL[r]}</option>)}
-                            </Select>
-                          ) : (
-                            <span className="text-sm">{m.status === 'ACTIVE' ? GROUP_ROLE_LABEL[m.role] : m.status.toLowerCase()}</span>
-                          )}
-                        </td>
-                        <td className="tabular text-right">{formatRs(m.contributed)}</td>
-                        <td className="tabular text-right">{formatUnits(m.units)}</td>
-                        <td className="tabular text-right">{m.ownershipPercent.toFixed(2)}%</td>
-                        <td className="tabular text-right">{formatRs(m.currentValue)}</td>
-                        <td className="text-right"><PnL value={m.returns} percent={m.returnsPercent} /></td>
-                        <td>{m.status !== 'ACTIVE' ? '—' : m.lateMonths > 0 ? <StatusBadge status="critical">{m.lateMonths} late · {formatRs(m.outstanding)}</StatusBadge> : m.outstanding > 0 ? <StatusBadge status="warning">{formatRs(m.outstanding)} due</StatusBadge> : <StatusBadge status="good">Up to date</StatusBadge>}</td>
-                        <td>
-                          {canAdmin && m.status === 'ACTIVE' && (
-                            <Button variant="ghost" onClick={() => window.confirm(`Remove ${m.name}? Members holding units must exit (be paid out) instead.`) && act.mutate({ method: 'DELETE', path: `/members/${m.membershipId}` })}>
-                              Remove
-                            </Button>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </Table>
+                <DataTable
+                  label="Members"
+                  rows={members}
+                  rowKey={(m) => m.membershipId}
+                  rowClassName={(m) => (m.status !== 'ACTIVE' ? 'opacity-60' : undefined)}
+                  empty="No members yet"
+                  columns={[
+                    {
+                      key: 'member',
+                      header: 'Member',
+                      cell: (m) => <CellMain sub={`${m.email}${m.phone ? ` · ${m.phone}` : ''}`}><Link to={String(m.membershipId)} className="hover:underline">{m.name}</Link></CellMain>,
+                    },
+                    {
+                      key: 'role',
+                      header: 'Role',
+                      cell: (m) =>
+                        canSetRoles && m.status === 'ACTIVE' ? (
+                          <Select aria-label={`Role of ${m.name}`} value={m.role} className="w-28 py-1" disabled={setRole.isPending} onChange={(e) => setRole.mutate({ membershipId: m.membershipId, role: e.target.value as MemberRole })}>
+                            {ROLES.map((r) => <option key={r} value={r}>{GROUP_ROLE_LABEL[r]}</option>)}
+                          </Select>
+                        ) : m.status === 'ACTIVE' ? GROUP_ROLE_LABEL[m.role] : m.status.toLowerCase(),
+                    },
+                    { key: 'contributed', header: 'Contributed', numeric: true, cell: (m) => formatRs(m.contributed) },
+                    { key: 'units', header: 'Units', numeric: true, cell: (m) => formatUnits(m.units) },
+                    { key: 'share', header: 'Share', numeric: true, cell: (m) => `${m.ownershipPercent.toFixed(2)}%` },
+                    { key: 'value', header: 'Value', numeric: true, cell: (m) => formatRs(m.currentValue) },
+                    { key: 'returns', header: 'Returns', numeric: true, cell: (m) => <PnL value={m.returns} percent={m.returnsPercent} /> },
+                    {
+                      key: 'payments',
+                      header: 'Payments',
+                      cell: (m) =>
+                        m.status !== 'ACTIVE' ? '—' : m.lateMonths > 0 ? <StatusBadge status="critical">{m.lateMonths} late · {formatRs(m.outstanding)}</StatusBadge> : m.outstanding > 0 ? <StatusBadge status="warning">{formatRs(m.outstanding)} due</StatusBadge> : <StatusBadge status="good">Up to date</StatusBadge>,
+                    },
+                    {
+                      key: 'actions',
+                      actions: true,
+                      hidden: !canAdmin,
+                      cell: (m) =>
+                        m.status === 'ACTIVE' && (
+                          <Button variant="ghost" onClick={() => window.confirm(`Remove ${m.name}? Members holding units must exit (be paid out) instead.`) && act.mutate({ method: 'DELETE', path: `/members/${m.membershipId}` })}>
+                            Remove
+                          </Button>
+                        ),
+                    },
+                  ]}
+                />
               </Card>
               {d.invitations.length > 0 && (
                 <Card>
@@ -166,40 +174,38 @@ export function MemberDetailPage() {
             </Card>
             <Card>
               <CardHeader title="Payment history" />
-              <Table>
-                <thead><tr><th>Submitted</th><th>For</th><th className="text-right!">Amount</th><th>Method</th><th>Status</th><th className="text-right!">Units @ NAV</th><th>Proof</th></tr></thead>
-                <tbody>
-                  {m.deposits.map((d) => (
-                    <tr key={d.id}>
-                      <td className="text-xs">{formatInstantNpt(d.submittedAt)}</td>
-                      <td>{formatMonth(d.period)}</td>
-                      <td className="tabular text-right">{formatRs(d.amount)}</td>
-                      <td className="text-xs">{d.method.toLowerCase()}{d.reference ? ` · ${d.reference}` : ''}</td>
-                      <td><DepositBadge status={d.status} />{d.rejectionReason && <p className="mt-1 max-w-56 text-xs whitespace-normal text-ink-2">{d.rejectionReason}</p>}</td>
-                      <td className="tabular text-right text-xs">{d.unitsIssued !== null ? `${formatUnits(d.unitsIssued)} @ ${formatUnits(d.navAtApproval)}` : '—'}</td>
-                      <td>{d.hasScreenshot ? <a href={screenshotUrl(id, d.id)} target="_blank" rel="noreferrer" className="text-xs text-accent underline">Screenshot</a> : <span className="text-xs text-ink-3">—</span>}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </Table>
+              <DataTable
+                label="Payment history"
+                rows={m.deposits}
+                rowKey={(d) => d.id}
+                empty="No payments yet"
+                columns={[
+                  { key: 'submitted', header: 'Submitted', meta: true, cell: (d) => formatInstantNpt(d.submittedAt) },
+                  { key: 'for', header: 'For', cell: (d) => formatMonth(d.period) },
+                  { key: 'amount', header: 'Amount', numeric: true, cell: (d) => formatRs(d.amount) },
+                  { key: 'method', header: 'Method', meta: true, cell: (d) => `${d.method.toLowerCase()}${d.reference ? ` · ${d.reference}` : ''}` },
+                  { key: 'status', header: 'Status', cell: (d) => <><DepositBadge status={d.status} />{d.rejectionReason && <p className="mt-1 max-w-56 text-xs whitespace-normal text-ink-2">{d.rejectionReason}</p>}</> },
+                  { key: 'units', header: 'Units @ NAV', numeric: true, meta: true, cell: (d) => (d.unitsIssued !== null ? `${formatUnits(d.unitsIssued)} @ ${formatUnits(d.navAtApproval)}` : '—') },
+                  { key: 'proof', header: 'Proof', meta: true, cell: (d) => (d.hasScreenshot ? <a href={screenshotUrl(id, d.id)} target="_blank" rel="noreferrer" className="text-accent underline">Screenshot</a> : '—') },
+                ]}
+              />
             </Card>
             <div className="grid gap-4 lg:grid-cols-2">
               <Card>
                 <CardHeader title="Unit ledger" />
-                <Table>
-                  <thead><tr><th>Date</th><th>Kind</th><th className="text-right!">Units</th><th className="text-right!">NAV</th><th className="text-right!">Amount</th></tr></thead>
-                  <tbody>
-                    {m.unitEntries.map((u) => (
-                      <tr key={u.id}>
-                        <td className="text-xs">{formatDateNpt(u.createdAt)}</td>
-                        <td>{u.kind === 'ISSUE' ? 'Issued' : 'Redeemed'}</td>
-                        <td className="tabular text-right">{formatUnits(u.units)}</td>
-                        <td className="tabular text-right">{formatUnits(u.nav)}</td>
-                        <td className="tabular text-right">{formatRs(u.amount)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </Table>
+                <DataTable
+                  label="Unit ledger"
+                  rows={m.unitEntries}
+                  rowKey={(u) => u.id}
+                  empty="No unit entries yet"
+                  columns={[
+                    { key: 'date', header: 'Date', meta: true, cell: (u) => formatDateNpt(u.createdAt) },
+                    { key: 'kind', header: 'Kind', cell: (u) => (u.kind === 'ISSUE' ? 'Issued' : 'Redeemed') },
+                    { key: 'units', header: 'Units', numeric: true, cell: (u) => formatUnits(u.units) },
+                    { key: 'nav', header: 'NAV', numeric: true, cell: (u) => formatUnits(u.nav) },
+                    { key: 'amount', header: 'Amount', numeric: true, cell: (u) => formatRs(u.amount) },
+                  ]}
+                />
               </Card>
               <Card>
                 <CardHeader title="Exit requests" />

@@ -1,8 +1,9 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router';
 import { Card, CardHeader } from '@/components/ui/Card';
+import { DataTable, CellMain } from '@/components/ui/DataTable';
 import { Button, Field, FormError, Input, Notice, Select, Textarea } from '@/components/ui/Form';
-import { Modal, PageHeader, PnL, Q, StatTile, Table } from '@/components/ui/kit';
+import { Modal, PageHeader, PnL, Q, StatTile } from '@/components/ui/kit';
 import { EmptyState } from '@/components/ui/States';
 import { documentUrl, useAdminAction, useAdminHoldings, useHoldingDetail } from '@/features/api';
 import { apiSend } from '@/lib/api-client';
@@ -145,25 +146,25 @@ export function HoldingsPage() {
                   title={`Holdings ${formatRs(d.marketValue)} · cash ${formatRs(d.cash)} · total ${formatRs(d.totalValue)}`}
                   actions={<label className="flex items-center gap-2 text-xs text-ink-2"><input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} /> Show archived</label>}
                 />
-                <Table>
-                  <thead><tr><th>Asset</th><th className="text-right!">Qty</th><th className="text-right!">Avg buy</th><th className="text-right!">Price</th><th className="text-right!">Value</th><th className="text-right!">Unrealized</th><th>Price source</th></tr></thead>
-                  <tbody>
-                    {rows.map((h) => (
-                      <tr key={h.id} className={h.archived ? 'opacity-60' : undefined}>
-                        <td>
-                          <Link to={String(h.id)} className="font-medium text-ink-1 hover:underline">{h.name}</Link>
-                          <p className="text-[11px] text-ink-3">{[h.symbol, assetLabel(h.assetType), h.sector, h.archived && 'archived'].filter(Boolean).join(' · ')}</p>
-                        </td>
-                        <td className="tabular text-right">{h.quantity.toLocaleString('en-IN', { maximumFractionDigits: 4 })}</td>
-                        <td className="tabular text-right">{formatPrice(h.avgCost)}</td>
-                        <td className="text-right">{canLead ? <PriceEditor h={h} /> : <span className="tabular">{formatPrice(h.currentPrice)}</span>}</td>
-                        <td className="tabular text-right">{formatRs(h.marketValue)}</td>
-                        <td className="text-right"><PnL value={h.unrealized} percent={h.unrealizedPercent} /></td>
-                        <td className="text-xs text-ink-2">{h.priceSource === 'NEPSE' ? 'NEPSE' : 'manual'}<p className="text-[11px] text-ink-3">{formatDateNpt(h.priceUpdatedAt)}</p></td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </Table>
+                <DataTable
+                  label="Holdings"
+                  rows={rows}
+                  rowKey={(h) => h.id}
+                  rowClassName={(h) => (h.archived ? 'opacity-60' : undefined)}
+                  columns={[
+                    {
+                      key: 'asset',
+                      header: 'Asset',
+                      cell: (h) => <CellMain sub={[h.symbol, assetLabel(h.assetType), h.sector, h.archived && 'archived'].filter(Boolean).join(' · ')}><Link to={String(h.id)} className="hover:underline">{h.name}</Link></CellMain>,
+                    },
+                    { key: 'qty', header: 'Qty', numeric: true, cell: (h) => h.quantity.toLocaleString('en-IN', { maximumFractionDigits: 4 }) },
+                    { key: 'avg', header: 'Avg buy', numeric: true, cell: (h) => formatPrice(h.avgCost) },
+                    { key: 'price', header: 'Price', numeric: true, cell: (h) => (canLead ? <PriceEditor h={h} /> : formatPrice(h.currentPrice)) },
+                    { key: 'value', header: 'Value', numeric: true, cell: (h) => formatRs(h.marketValue) },
+                    { key: 'unrealized', header: 'Unrealized', numeric: true, cell: (h) => <PnL value={h.unrealized} percent={h.unrealizedPercent} /> },
+                    { key: 'source', header: 'Price source', meta: true, cell: (h) => <CellMain sub={formatDateNpt(h.priceUpdatedAt)} className="font-normal">{h.priceSource === 'NEPSE' ? 'NEPSE' : 'manual'}</CellMain> },
+                  ]}
+                />
               </>
             );
           }}
@@ -260,20 +261,20 @@ export function HoldingDetailPage() {
             </div>
             <Card>
               <CardHeader title="Transactions" actions={<Link to="../../transactions" relative="path" className="text-xs text-accent underline">Record or edit on Transactions</Link>} />
-              <Table>
-                <thead><tr><th>Date</th><th>Type</th><th className="text-right!">Qty</th><th className="text-right!">Price / amount</th><th>Note</th></tr></thead>
-                <tbody>
-                  {h.transactions.map((t) => (
-                    <tr key={t.id} className={t.status === 'REVERSED' ? 'line-through opacity-60' : undefined}>
-                      <td className="text-xs">{formatTradeDate(t.date)}</td>
-                      <td>{t.type.replace('_', ' ').toLowerCase()}</td>
-                      <td className="tabular text-right">{t.quantity !== null ? formatUnits(t.quantity) : '—'}</td>
-                      <td className="tabular text-right">{t.price !== null ? formatPrice(t.price) : formatRs(t.amount)}</td>
-                      <td className="max-w-md text-xs whitespace-normal text-ink-2">{t.note}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </Table>
+              <DataTable
+                label="Transactions"
+                rows={h.transactions}
+                rowKey={(t) => t.id}
+                rowClassName={(t) => (t.status === 'REVERSED' ? 'line-through opacity-60' : undefined)}
+                empty="No transactions yet"
+                columns={[
+                  { key: 'date', header: 'Date', meta: true, cell: (t) => formatTradeDate(t.date) },
+                  { key: 'type', header: 'Type', cell: (t) => t.type.replace('_', ' ').toLowerCase() },
+                  { key: 'qty', header: 'Qty', numeric: true, cell: (t) => (t.quantity !== null ? formatUnits(t.quantity) : '—') },
+                  { key: 'price', header: 'Price / amount', numeric: true, cell: (t) => (t.price !== null ? formatPrice(t.price) : formatRs(t.amount)) },
+                  { key: 'note', header: 'Note', meta: true, wrap: true, className: 'max-w-md', cell: (t) => t.note },
+                ]}
+              />
             </Card>
             <Modal open={editing} onClose={() => setEditing(false)} title={`Edit ${h.name}`} wide>
               <HoldingEditor initial={h} holdingId={h.id} onDone={() => setEditing(false)} />

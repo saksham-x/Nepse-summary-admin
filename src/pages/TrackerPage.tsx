@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Card, CardHeader } from '@/components/ui/Card';
+import { DataTable, type Column } from '@/components/ui/DataTable';
 import { Button, Field, FormError, Input, Notice } from '@/components/ui/Form';
-import { contributionLabel, Q, StatusCell, Table } from '@/components/ui/kit';
+import { contributionLabel, Q, StatusCell } from '@/components/ui/kit';
 import { useAdminAction, useTracker } from '@/features/api';
 import { formatMonth, formatRs, formatTradeDate } from '@/lib/format';
 import { useAdmin } from './AdminLayout';
@@ -34,33 +35,31 @@ export function TrackerPage() {
                 title={`Rs ${t.contributionAmount.toLocaleString('en-IN')} per month, due day ${t.dueDay}${t.graceDays ? ` + ${t.graceDays} grace days` : ''}${t.lateFee ? `, late fee Rs ${t.lateFee.toLocaleString('en-IN')}` : ''}`}
                 actions={canLead && owing.length > 0 && <Button onClick={() => remind(owing.map((r) => r.membershipId), 'Everyone who owes')} busy={act.isPending}>Remind all who owe ({owing.length})</Button>}
               />
-              <Table>
-                <thead>
-                  <tr>
-                    <th className="sticky left-0 z-10 bg-surface-1">Member</th>
-                    {t.months.map((m) => <th key={m} className="text-center!">{formatMonth(m)}</th>)}
-                    <th className="text-right!">Outstanding</th>
-                    <th />
-                  </tr>
-                </thead>
-                <tbody>
-                  {t.rows.map((r) => (
-                    <tr key={r.membershipId}>
-                      <td className="sticky left-0 z-10 bg-surface-1 font-medium text-ink-1">{r.name}</td>
-                      {r.cells.map((c) => (
-                        <td key={c.period} className="text-center">
-                          <StatusCell
-                            status={c.status}
-                            title={`${r.name} · ${formatMonth(c.period)}: ${contributionLabel(c.status)}${c.paid ? ` · paid ${formatRs(c.paid)}` : ''}${c.outstanding ? ` · owes ${formatRs(c.outstanding)}` : ''} · due ${formatTradeDate(c.dueDate)}`}
-                          />
-                        </td>
-                      ))}
-                      <td className="tabular text-right">{r.outstanding > 0 ? formatRs(r.outstanding) : '—'}</td>
-                      <td>{canLead && r.outstanding > 0 && <Button variant="ghost" onClick={() => remind([r.membershipId], r.name)}>Remind</Button>}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </Table>
+              <DataTable
+                label="Contributions"
+                rows={t.rows}
+                rowKey={(r) => r.membershipId}
+                empty="No active members"
+                columns={[
+                  { key: 'member', header: 'Member', sticky: true, className: 'font-medium', cell: (r) => r.name },
+                  ...t.months.map((month, i): Column<(typeof t.rows)[number]> => ({
+                    key: month,
+                    header: formatMonth(month),
+                    align: 'center',
+                    cell: (r) => {
+                      const c = r.cells[i];
+                      return c && (
+                        <StatusCell
+                          status={c.status}
+                          title={`${r.name} · ${formatMonth(c.period)}: ${contributionLabel(c.status)}${c.paid ? ` · paid ${formatRs(c.paid)}` : ''}${c.outstanding ? ` · owes ${formatRs(c.outstanding)}` : ''} · due ${formatTradeDate(c.dueDate)}`}
+                        />
+                      );
+                    },
+                  })),
+                  { key: 'outstanding', header: 'Outstanding', numeric: true, cell: (r) => (r.outstanding > 0 ? formatRs(r.outstanding) : '—') },
+                  { key: 'actions', actions: true, hidden: !canLead, cell: (r) => r.outstanding > 0 && <Button variant="ghost" onClick={() => remind([r.membershipId], r.name)}>Remind</Button> },
+                ]}
+              />
             </Card>
           );
         }}

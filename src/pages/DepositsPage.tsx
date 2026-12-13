@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { Card, CardHeader } from '@/components/ui/Card';
+import { DataTable, CellMain } from '@/components/ui/DataTable';
 import { Button, Field, FormError, Input, Select } from '@/components/ui/Form';
-import { DepositBadge, Modal, PageHeader, Q, Table } from '@/components/ui/kit';
+import { DepositBadge, Modal, PageHeader, Q } from '@/components/ui/kit';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { EmptyState } from '@/components/ui/States';
 import { screenshotUrl, useAdminAction, useAdminMembers, useDashboard, useDeposits } from '@/features/api';
@@ -144,23 +145,21 @@ export function DepositsPage() {
                 <ul className="divide-y divide-line">{rows.map((d) => <ReviewCard key={d.id} d={d} />)}</ul>
               </>
             ) : (
-              <Table>
-                <thead><tr><th>Member</th><th>For</th><th className="text-right!">Amount</th><th>Method</th><th>Status</th><th className="text-right!">Units @ NAV</th><th>Receipt</th><th>Proof</th></tr></thead>
-                <tbody>
-                  {rows.map((d) => (
-                    <tr key={d.id}>
-                      <td className="font-medium">{d.memberName}<p className="text-[11px] font-normal text-ink-3">{formatInstantNpt(d.submittedAt)}</p></td>
-                      <td>{formatMonth(d.period)}</td>
-                      <td className="tabular text-right">{formatRs(d.amount)}</td>
-                      <td className="text-xs">{d.method.toLowerCase()}</td>
-                      <td><DepositBadge status={d.status} />{d.rejectionReason && <p className="mt-1 max-w-56 text-xs whitespace-normal text-ink-2">{d.rejectionReason}</p>}</td>
-                      <td className="tabular text-right text-xs">{d.unitsIssued !== null ? `${formatUnits(d.unitsIssued)} @ ${formatUnits(d.navAtApproval)}` : '—'}</td>
-                      <td className="text-xs">{d.receiptNo ?? '—'}</td>
-                      <td>{d.hasScreenshot ? <a href={screenshotUrl(id, d.id)} target="_blank" rel="noreferrer" className="text-xs text-accent underline">View</a> : <span className="text-xs text-ink-3">—</span>}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </Table>
+              <DataTable
+                label="Deposits"
+                rows={rows}
+                rowKey={(d) => d.id}
+                columns={[
+                  { key: 'member', header: 'Member', cell: (d) => <CellMain sub={formatInstantNpt(d.submittedAt)}>{d.memberName}</CellMain> },
+                  { key: 'for', header: 'For', cell: (d) => formatMonth(d.period) },
+                  { key: 'amount', header: 'Amount', numeric: true, cell: (d) => formatRs(d.amount) },
+                  { key: 'method', header: 'Method', meta: true, cell: (d) => d.method.toLowerCase() },
+                  { key: 'status', header: 'Status', cell: (d) => <><DepositBadge status={d.status} />{d.rejectionReason && <p className="mt-1 max-w-56 text-xs whitespace-normal text-ink-2">{d.rejectionReason}</p>}</> },
+                  { key: 'units', header: 'Units @ NAV', numeric: true, meta: true, cell: (d) => (d.unitsIssued !== null ? `${formatUnits(d.unitsIssued)} @ ${formatUnits(d.navAtApproval)}` : '—') },
+                  { key: 'receipt', header: 'Receipt', meta: true, cell: (d) => d.receiptNo ?? '—' },
+                  { key: 'proof', header: 'Proof', meta: true, cell: (d) => (d.hasScreenshot ? <a href={screenshotUrl(id, d.id)} target="_blank" rel="noreferrer" className="text-accent underline">View</a> : '—') },
+                ]}
+              />
             )
           }
         </Q>
