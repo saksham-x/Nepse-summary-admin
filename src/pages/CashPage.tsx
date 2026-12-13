@@ -49,9 +49,7 @@ export function CashPage() {
   return (
     <div className="space-y-4">
       <PageHeader
-        title="Cash"
-        subtitle="Book cash is worked out from every transaction. Compare it with what your bank, broker and eSewa statements say."
-        actions={canAdmin && (
+                actions={canAdmin && (
           <>
             <Button variant="secondary" onClick={() => setEditing('new')}>Add account</Button>
             <Button onClick={() => setRec({ ...rec, open: true })}>Reconcile</Button>

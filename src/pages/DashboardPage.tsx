@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import { Card, CardHeader } from '@/components/ui/Card';
-import { PageHeader, PnL, Q, StatTile } from '@/components/ui/kit';
+import { PnL, Q, StatTile } from '@/components/ui/kit';
 import { useDashboard } from '@/features/api';
 import { formatInstantNpt, formatMonth, formatPercent, formatRs, formatUnits } from '@/lib/format';
 import { useAdmin } from './AdminLayout';
@@ -12,7 +12,6 @@ export function DashboardPage() {
     <Q q={q}>
       {(d) => (
         <div className="space-y-5">
-          <PageHeader title="Dashboard" subtitle={`${d.memberCount} active member${d.memberCount === 1 ? '' : 's'} · contributions Rs ${d.portfolio.contributionAmount.toLocaleString('en-IN')} due on day ${d.portfolio.dueDay}`} />
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
             <StatTile label="Total invested" value={formatRs(d.totals.invested)} />
             <StatTile label="Current value" value={formatRs(d.totals.currentValue)} />

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { Button, Field, FormError, Input, Notice } from '@/components/ui/Form';
-import { contributionLabel, PageHeader, Q, StatusCell, Table } from '@/components/ui/kit';
+import { contributionLabel, Q, StatusCell, Table } from '@/components/ui/kit';
 import { useAdminAction, useTracker } from '@/features/api';
 import { formatMonth, formatRs, formatTradeDate } from '@/lib/format';
 import { useAdmin } from './AdminLayout';
@@ -18,7 +18,6 @@ export function TrackerPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Contribution tracker" subtitle="Reminders appear in the member's alerts (in-app; no SMS or email is sent)." />
       <div className="flex flex-wrap items-end gap-3">
         <Field label="From"><Input type="month" value={range.from} onChange={(e) => setRange({ ...range, from: e.target.value })} /></Field>
         <Field label="To"><Input type="month" value={range.to} onChange={(e) => setRange({ ...range, to: e.target.value })} /></Field>

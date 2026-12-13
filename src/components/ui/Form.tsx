@@ -2,7 +2,8 @@ import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAt
 import { describeError } from '@/lib/error-messages';
 import { cn } from '@/lib/cn';
 
-const control = 'w-full rounded-md border border-line bg-surface-1 px-2.5 py-1.5 text-sm text-ink-1 placeholder:text-ink-3 focus:border-accent focus:outline-none disabled:opacity-60';
+const base = 'rounded-md border border-line bg-surface-1 px-2.5 py-1.5 text-sm text-ink-1 placeholder:text-ink-3 focus:border-accent focus:outline-none disabled:opacity-60';
+const control = (className?: string) => cn(/(^|\s)w-/.test(className ?? '') ? '' : 'w-full', base, className);
 
 export function Field({ label, hint, children, className }: { label: string; hint?: ReactNode; children: ReactNode; className?: string }) {
   return (
@@ -14,9 +15,9 @@ export function Field({ label, hint, children, className }: { label: string; hin
   );
 }
 
-export const Input = ({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) => <input {...props} className={cn(control, className)} />;
-export const Select = ({ className, ...props }: SelectHTMLAttributes<HTMLSelectElement>) => <select {...props} className={cn(control, className)} />;
-export const Textarea = ({ className, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement>) => <textarea {...props} className={cn(control, 'min-h-20', className)} />;
+export const Input = ({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) => <input {...props} className={control(className)} />;
+export const Select = ({ className, ...props }: SelectHTMLAttributes<HTMLSelectElement>) => <select {...props} className={control(className)} />;
+export const Textarea = ({ className, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement>) => <textarea {...props} className={control(cn('min-h-20', className))} />;
 
 type Variant = 'primary' | 'secondary' | 'danger' | 'ghost';
 const VARIANT: Record<Variant, string> = {

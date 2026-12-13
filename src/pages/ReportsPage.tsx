@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { Field, Input, Select } from '@/components/ui/Form';
-import { PageHeader, Q } from '@/components/ui/kit';
+import { Q } from '@/components/ui/kit';
 import { reportUrl, useAdminMembers } from '@/features/api';
 import { formatMonth } from '@/lib/format';
 import { useAdmin } from './AdminLayout';
@@ -24,7 +24,6 @@ export function ReportsPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Reports" subtitle="Monthly statements per member: units, NAV, value, deposits and the portfolio's activity for the month." />
       <Card>
         <CardHeader title="Monthly statements" />
         <div className="flex flex-wrap items-end gap-3 p-4">

@@ -35,16 +35,9 @@ export function MembersPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader
-        title="Members"
-        subtitle="Managers run the group; leaders review deposits, send reminders and update prices; investors put money in and use the member site. The same person can be in several groups, each with its own money and units."
-      />
       {canAdmin && portfolio.type !== 'SOLO' && (
         <Card>
-          <CardHeader
-            title={canSetRoles ? 'Invite someone' : 'Invite an investor'}
-            subtitle="They get an email with a link. Someone new signs up with that email and is approved by an admin; then they accept from their member home page. People already in other groups can be invited too."
-          />
+          <CardHeader title={canSetRoles ? 'Invite someone' : 'Invite an investor'} />
           <form onSubmit={sendInvite} className="flex flex-wrap items-end gap-3 p-4">
             <Field label="Email" className="min-w-56 flex-1">
               <Input type="email" value={invite.email} onChange={(e) => setInvite({ ...invite, email: e.target.value })} required />

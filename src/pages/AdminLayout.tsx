@@ -1,15 +1,13 @@
-import { useState } from 'react';
-import { Link, NavLink, Outlet, useLocation, useNavigate, useOutletContext, useParams } from 'react-router';
-import { Button } from '@/components/ui/Form';
-import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { Link, Outlet, useLocation, useNavigate, useOutletContext, useParams } from 'react-router';
+import { Card } from '@/components/ui/Card';
 import { Skeleton } from '@/components/ui/Spinner';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { ErrorState } from '@/components/ui/States';
+import { NavTabs, type NavTabItem } from '@/components/ui/Tabs';
 import { config } from '@/config';
-import { useDashboard, useLogout, useMe } from '@/features/api';
+import { useDashboard, useMe } from '@/features/api';
 import { GROUP_ROLE_LABEL } from '@/features/console';
-import { cn } from '@/lib/cn';
-import { useTheme, type ThemePreference } from '@/lib/theme';
+import { formatRs } from '@/lib/format';
 import type { MemberRole, PortfolioInfo } from '@/types';
 
 export interface AdminContext {
@@ -23,11 +21,11 @@ export interface AdminContext {
 
 export const useAdmin = () => useOutletContext<AdminContext>();
 
-const NAV: { to: string; label: string; adminOnly?: boolean }[] = [
+const SECTIONS: { to: string; label: string; adminOnly?: boolean }[] = [
   { to: '', label: 'Dashboard' },
   { to: 'members', label: 'Members' },
   { to: 'deposits', label: 'Deposits' },
-  { to: 'tracker', label: 'Contribution tracker' },
+  { to: 'tracker', label: 'Contributions' },
   { to: 'holdings', label: 'Holdings' },
   { to: 'transactions', label: 'Transactions' },
   { to: 'cash', label: 'Cash', adminOnly: true },
@@ -41,14 +39,11 @@ export function AdminLayout() {
   const id = Number(useParams().portfolioId);
   const me = useMe().data!;
   const dash = useDashboard(id);
-  const logout = useLogout();
-  const { theme, setTheme } = useTheme();
-  const [navOpen, setNavOpen] = useState(false);
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const runs = me.memberships.filter((m) => m.role !== 'MEMBER');
 
-  if (dash.isPending) return <Skeleton className="m-6 h-96" />;
+  if (dash.isPending) return <Skeleton className="h-40" />;
   if (dash.error) {
     return (
       <div className="mx-auto max-w-lg py-10">
@@ -57,79 +52,61 @@ export function AdminLayout() {
       </div>
     );
   }
-  const { portfolio, role, readOnly } = dash.data;
+  const d = dash.data;
+  const { portfolio, role, readOnly } = d;
   const ctx: AdminContext = { id, portfolio, role, readOnly, canAdmin: role === 'ADMIN' && !readOnly && portfolio.status === 'ACTIVE', canLead: !readOnly && portfolio.status === 'ACTIVE' };
-  const nav = NAV.filter((n) => role === 'ADMIN' || !n.adminOnly);
+  const base = `/portfolios/${id}`;
+  const tabs: NavTabItem[] = SECTIONS.filter((s) => role === 'ADMIN' || !s.adminOnly).map((s) => ({
+    to: s.to ? `${base}/${s.to}` : base,
+    end: !s.to,
+    label: s.label,
+    count: s.to === 'deposits' ? d.pendingDeposits : s.to === 'exits' ? d.pendingExits : undefined,
+    tone: 'warning',
+  }));
+  const switchTo = (next: string) => navigate(`/portfolios/${next}${pathname.replace(/^\/portfolios\/\d+/, '').split('/').slice(0, 2).join('/')}`);
 
   return (
-    <div className="min-h-dvh bg-surface-0 md:flex">
-      <aside className={cn('border-b border-line bg-surface-1 md:sticky md:top-0 md:h-dvh md:w-60 md:shrink-0 md:border-r md:border-b-0', 'flex flex-col')}>
-        <div className="flex items-center gap-2 px-4 py-3">
-          <img src="/favicon.svg" alt="" className="size-6" />
-          <div className="min-w-0 flex-1">
-            {runs.length > 1 && !readOnly ? (
-              <select
-                aria-label="Switch group"
-                value={id}
-                onChange={(e) => navigate(`/portfolios/${e.target.value}${pathname.replace(/^\/portfolios\/\d+/, '').split('/').slice(0, 2).join('/')}`)}
-                className="w-full truncate rounded border-0 bg-transparent p-0 text-sm font-semibold text-ink-1 focus:ring-1 focus:ring-accent"
-              >
-                {runs.map((m) => <option key={m.portfolioId} value={m.portfolioId}>{m.portfolioName}</option>)}
-              </select>
-            ) : (
-              <Link to="/groups" className="block truncate text-sm font-semibold text-ink-1 hover:underline" title="Back to groups">{portfolio.name}</Link>
-            )}
-            <p className="text-[11px] text-ink-3">{portfolio.type.toLowerCase()} · {readOnly ? 'read-only view' : `you're ${GROUP_ROLE_LABEL[role].toLowerCase()}`}</p>
-          </div>
-          <button type="button" className="rounded border border-line px-2 py-1 text-xs text-ink-2 md:hidden" aria-expanded={navOpen} onClick={() => setNavOpen((o) => !o)}>Menu</button>
-        </div>
-        <nav aria-label="Admin sections" className={cn('flex-1 overflow-y-auto px-2 pb-3 md:block', navOpen ? 'block' : 'hidden')}>
-          <ul className="space-y-0.5">
-            {nav.map((n) => (
-              <li key={n.to}>
-                <NavLink
-                  end={n.to === ''}
-                  to={n.to}
-                  onClick={() => setNavOpen(false)}
-                  className={({ isActive }) => cn('flex items-center justify-between rounded-md px-3 py-1.5 text-sm', isActive ? 'bg-surface-2 font-medium text-ink-1' : 'text-ink-2 hover:bg-surface-2 hover:text-ink-1')}
-                >
-                  {n.label}
-                  {n.to === 'deposits' && dash.data.pendingDeposits > 0 && <span className="tabular rounded-full bg-warning px-1.5 text-[11px] font-semibold text-black">{dash.data.pendingDeposits}</span>}
-                  {n.to === 'exits' && dash.data.pendingExits > 0 && <span className="tabular rounded-full bg-warning px-1.5 text-[11px] font-semibold text-black">{dash.data.pendingExits}</span>}
-                </NavLink>
-              </li>
+    <div className="space-y-5">
+      <Card className="flex flex-wrap items-start justify-between gap-4 px-5 py-4">
+        <div className="min-w-0">
+          <p className="text-xs"><Link to="/groups" className="text-ink-3 hover:text-ink-1">← Groups</Link></p>
+          {runs.length > 1 && !readOnly ? (
+            <select
+              aria-label="Switch group"
+              value={id}
+              onChange={(e) => switchTo(e.target.value)}
+              className="mt-1 max-w-full truncate rounded-md border-0 bg-transparent p-0 pr-6 text-xl font-semibold text-ink-1 focus:ring-1 focus:ring-accent"
+            >
+              {runs.map((m) => <option key={m.portfolioId} value={m.portfolioId}>{m.portfolioName}</option>)}
+            </select>
+          ) : (
+            <h1 className="mt-1 truncate text-xl font-semibold text-ink-1">{portfolio.name}</h1>
+          )}
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]">
+            {[portfolio.type.toLowerCase(), readOnly ? 'read-only' : GROUP_ROLE_LABEL[role].toLowerCase(), `${d.memberCount} member${d.memberCount === 1 ? '' : 's'}`, `${formatRs(portfolio.contributionAmount)} due on day ${portfolio.dueDay}`].map((t) => (
+              <span key={t} className="rounded-full border border-line bg-surface-2 px-2 py-0.5 text-ink-2">{t}</span>
             ))}
-          </ul>
-          <div className="mt-4 space-y-2 border-t border-line px-2 pt-3">
-            <Link to="/groups" className="block text-xs text-accent underline">← Admin portal</Link>
-            {!readOnly && <a href={`${config.memberAppUrl}/app/portfolios/${id}`} className="block text-xs text-accent underline">Open member view ↗</a>}
-            <SegmentedControl<ThemePreference>
-              label="Theme"
-              value={theme}
-              onChange={setTheme}
-              options={[
-                { value: 'system', label: 'Auto' },
-                { value: 'light', label: 'Light' },
-                { value: 'dark', label: 'Dark' },
-              ]}
-            />
-            <p className="truncate text-[11px] text-ink-3">{me.email}</p>
-            <Button variant="secondary" className="w-full" onClick={() => logout.mutate()}>Log out</Button>
+            {portfolio.status === 'SUSPENDED' && <StatusBadge status="critical">Suspended</StatusBadge>}
           </div>
-        </nav>
-      </aside>
-      <main className="min-w-0 flex-1 px-4 py-5 md:px-6">
-        {readOnly && (
-          <div className="mb-4"><StatusBadge status="warning">Read-only: you aren't in this group, so you can look at everything but change nothing.</StatusBadge></div>
+        </div>
+        {!readOnly && (
+          <a href={`${config.memberAppUrl}/app/portfolios/${id}`} className="inline-flex h-8 items-center rounded-md border border-line px-2.5 text-xs font-medium text-ink-1 hover:bg-surface-2">
+            Member view ↗
+          </a>
         )}
-        {portfolio.status === 'SUSPENDED' && (
-          <p className="mb-4 rounded-md border border-critical/40 bg-critical/10 px-3 py-2 text-sm text-ink-1">This portfolio is suspended by the platform. It is read-only until reactivated.</p>
-        )}
-        {role === 'LEADER' && !readOnly && (
-          <p className="mb-4 text-xs text-ink-3">As a leader you can review deposits, record cash deposits, send reminders and update prices. Other changes need the admin.</p>
-        )}
-        <Outlet context={ctx} />
-      </main>
+      </Card>
+
+      {readOnly && <StatusBadge status="warning">Read-only: you aren't in this group.</StatusBadge>}
+      {portfolio.status === 'SUSPENDED' && (
+        <p className="rounded-md border border-critical/40 bg-critical/10 px-3 py-2 text-sm text-ink-1">Suspended by the platform. Read-only until reactivated.</p>
+      )}
+
+      <div>
+        <NavTabs label="Group sections" items={tabs} />
+        <div className="pt-4">
+          <Outlet context={ctx} />
+        </div>
+      </div>
     </div>
   );
 }

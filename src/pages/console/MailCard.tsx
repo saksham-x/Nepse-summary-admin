@@ -10,7 +10,7 @@ export function MailCard() {
   const test = useMailTest();
   return (
     <Card>
-      <CardHeader title="Email" subtitle="Invitations, sign-up and approval emails." />
+      <CardHeader title="Email delivery" />
       <Q q={q} height="h-24">
         {(m) => (
           <div className="space-y-3 p-4 text-sm">

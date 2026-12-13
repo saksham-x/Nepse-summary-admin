@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router';
-import { Card, CardHeader } from '@/components/ui/Card';
+import { Link, useNavigate, useSearchParams } from 'react-router';
+import { Card } from '@/components/ui/Card';
 import { Button, Field, FormError, Input, Select } from '@/components/ui/Form';
-import { PageHeader, Q, Table } from '@/components/ui/kit';
+import { Modal, PageHeader, Q, Table } from '@/components/ui/kit';
 import { EmptyState } from '@/components/ui/States';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { Tabs } from '@/components/ui/Tabs';
 import { config } from '@/config';
 import { useCreatePortfolio, useMe } from '@/features/api';
 import { GROUP_ROLE_LABEL, PERM, useAllGroups, useCan, useMyGroups } from '@/features/console';
@@ -17,7 +18,7 @@ const TYPES = [
   { value: 'SOLO', label: 'Solo', hint: 'Track your own investments. Only you are a member.' },
 ];
 
-function CreateGroup() {
+function CreateGroupModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const create = useCreatePortfolio();
   const navigate = useNavigate();
   const [form, setForm] = useState({ name: '', type: 'GROUP', contributionAmount: '1000', dueDay: '10', initialUnitPrice: '10' });
@@ -29,9 +30,8 @@ function CreateGroup() {
     );
   };
   return (
-    <Card>
-      <CardHeader title="Create a group" subtitle="You become its manager. Next you invite people by email; they join once they accept. Everything can be changed later in the group's Settings." />
-      <form onSubmit={submit} className="grid gap-4 p-4 sm:grid-cols-2">
+    <Modal open={open} onClose={onClose} title="New group" wide>
+      <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
         <Field label="Name" className="sm:col-span-2">
           <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required minLength={2} maxLength={120} placeholder="e.g. Friends Investment Club" />
         </Field>
@@ -46,15 +46,18 @@ function CreateGroup() {
         <Field label="Due day of month (1–28)">
           <Input type="number" min="1" max="28" value={form.dueDay} onChange={(e) => setForm({ ...form, dueDay: e.target.value })} />
         </Field>
-        <Field label="Starting unit price (Rs)" hint="Price per unit before anyone puts money in. 10 is common.">
+        <Field label="Starting unit price (Rs)">
           <Input type="number" min="0.01" step="0.01" value={form.initialUnitPrice} onChange={(e) => setForm({ ...form, initialUnitPrice: e.target.value })} />
         </Field>
-        <div className="sm:col-span-2">
+        <div className="space-y-3 sm:col-span-2">
           <FormError error={create.error} />
-          <Button type="submit" className="mt-2" busy={create.isPending}>Create group</Button>
+          <div className="flex justify-end gap-2">
+            <Button variant="secondary" onClick={onClose}>Cancel</Button>
+            <Button type="submit" busy={create.isPending}>Create group</Button>
+          </div>
         </div>
       </form>
-    </Card>
+    </Modal>
   );
 }
 
@@ -63,11 +66,9 @@ function AllGroups() {
   const q = useAllGroups(search);
   return (
     <Card>
-      <CardHeader
-        title="All groups"
-        subtitle="Every group on the platform. Opening one you aren't in shows it read-only."
-        actions={<Input type="search" aria-label="Search groups" placeholder="Search" value={search} onChange={(e) => setSearch(e.target.value)} className="w-48" />}
-      />
+      <div className="border-b border-line p-3">
+        <Input type="search" aria-label="Search groups" placeholder="Search groups" value={search} onChange={(e) => setSearch(e.target.value)} className="h-8 w-64 py-1" />
+      </div>
       <Q q={q}>
         {(rows) =>
           rows.length === 0 ? <EmptyState title="No groups yet" /> : (
@@ -131,51 +132,67 @@ function RunCard({ g }: { g: MyGroup }) {
   );
 }
 
+type GroupTab = 'run' | 'invest' | 'all';
+
 export function GroupsPage() {
   const me = useMe().data!;
   const can = useCan();
   const q = useMyGroups();
+  const [params, setParams] = useSearchParams();
+  const [creating, setCreating] = useState(false);
+  const groups = q.data ?? [];
+  const runs = groups.filter((g) => g.role !== 'MEMBER');
+  const invests = groups.filter((g) => g.role === 'MEMBER');
+  const tabs = [
+    { value: 'run' as const, label: 'Groups you run', count: runs.length },
+    ...(invests.length > 0 ? [{ value: 'invest' as const, label: 'Investing', count: invests.length }] : []),
+    ...(can(PERM.GROUPS_VIEW_ALL) ? [{ value: 'all' as const, label: 'All groups' }] : []),
+  ];
+  const wanted = params.get('tab') as GroupTab | null;
+  const tab: GroupTab = tabs.some((t) => t.value === wanted) ? wanted! : 'run';
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Groups" subtitle="A group pools its members' money into one portfolio. Each group keeps its own money, units and members, and one person can be in many." />
-      <Q q={q}>
-        {(groups) => {
-          const runs = groups.filter((g) => g.role !== 'MEMBER');
-          const invests = groups.filter((g) => g.role === 'MEMBER');
-          return (
-            <>
-              <section className="space-y-3">
-                <h2 className="text-sm font-semibold text-ink-1">Groups you run <span className="font-normal text-ink-3">({runs.length})</span></h2>
-                {runs.length === 0 ? (
+      <PageHeader title="Groups" />
+      <Tabs<GroupTab>
+        label="Groups"
+        value={tab}
+        onChange={(t) => setParams(t === 'run' ? {} : { tab: t }, { replace: true })}
+        tabs={tabs}
+        actions={can(PERM.GROUPS_CREATE) && <Button onClick={() => setCreating(true)}>New group</Button>}
+      >
+        {tab === 'all' ? (
+          <AllGroups />
+        ) : (
+          <Q q={q}>
+            {() =>
+              tab === 'run' ? (
+                runs.length === 0 ? (
                   <Card>
                     <EmptyState title="You don't run any group yet">
-                      {can(PERM.GROUPS_CREATE) ? 'Create one below.' : `Your role (${me.role?.name ?? 'none'}) can't create groups. An admin can make you a manager.`}
+                      {can(PERM.GROUPS_CREATE) ? <Button onClick={() => setCreating(true)}>New group</Button> : `Your role (${me.role?.name ?? 'none'}) can't create groups.`}
                     </EmptyState>
                   </Card>
                 ) : (
                   <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{runs.map((g) => <RunCard key={g.portfolioId} g={g} />)}</div>
-                )}
-              </section>
-              {invests.length > 0 && (
+                )
+              ) : (
                 <Card>
-                  <CardHeader title={`Groups you invest in (${invests.length})`} subtitle="Your deposits, units and returns for these are on the member site." />
                   <ul className="divide-y divide-line">
                     {invests.map((g) => (
                       <li key={g.portfolioId} className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 text-sm">
                         <span><span className="font-medium text-ink-1">{g.name}</span> <span className="text-xs text-ink-3">{g.members} members · since {formatDateNpt(g.joinedAt)}</span></span>
-                        <a href={`${config.memberAppUrl}/app/portfolios/${g.portfolioId}`} className="text-accent underline">Open on member site ↗</a>
+                        <a href={`${config.memberAppUrl}/app/portfolios/${g.portfolioId}`} className="text-accent underline">Member site ↗</a>
                       </li>
                     ))}
                   </ul>
                 </Card>
-              )}
-            </>
-          );
-        }}
-      </Q>
-      {can(PERM.GROUPS_CREATE) && <CreateGroup />}
-      {can(PERM.GROUPS_VIEW_ALL) && <AllGroups />}
+              )
+            }
+          </Q>
+        )}
+      </Tabs>
+      {can(PERM.GROUPS_CREATE) && <CreateGroupModal open={creating} onClose={() => setCreating(false)} />}
     </div>
   );
 }

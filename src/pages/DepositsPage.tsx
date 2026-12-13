@@ -38,7 +38,7 @@ function ManualDeposit({ onClose }: { onClose: () => void }) {
         <Field label="Amount (Rs)"><Input type="number" min="1" step="0.01" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} required /></Field>
         <Field label="For month"><Input type="month" value={f.period} onChange={(e) => setF({ ...f, period: e.target.value })} required /></Field>
       </div>
-      <Field label="Received on" hint="Payments received by the due date (plus grace days) don't get the late fee.">
+      <Field label="Received on">
         <Input type="date" value={f.receivedOn} max={today()} onChange={(e) => setF({ ...f, receivedOn: e.target.value })} required />
       </Field>
       <Field label="Method">
@@ -119,9 +119,7 @@ export function DepositsPage() {
   return (
     <div className="space-y-4">
       <PageHeader
-        title="Deposits"
-        subtitle="Approving converts the deposit into units at the NAV just before it, so nobody is diluted."
-        actions={canLead && <Button onClick={() => setManual(true)}>Add cash deposit</Button>}
+                actions={canLead && <Button onClick={() => setManual(true)}>Add cash deposit</Button>}
       />
       <SegmentedControl<DepositStatus | ''>
         label="Status"
@@ -142,7 +140,7 @@ export function DepositsPage() {
               <EmptyState title={status === 'PENDING' ? 'Queue is empty' : 'No deposits'}>{status === 'PENDING' ? 'New member submissions will appear here.' : undefined}</EmptyState>
             ) : status === 'PENDING' ? (
               <>
-                <CardHeader title={`${rows.length} waiting for review`} subtitle="Oldest first. Check the screenshot against your bank or eSewa statement." />
+                <CardHeader title={`${rows.length} waiting for review`} />
                 <ul className="divide-y divide-line">{rows.map((d) => <ReviewCard key={d.id} d={d} />)}</ul>
               </>
             ) : (

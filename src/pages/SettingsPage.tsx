@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { Button, Field, FormError, Input, Notice, Select, Textarea } from '@/components/ui/Form';
-import { PageHeader, Q } from '@/components/ui/kit';
+import { Q } from '@/components/ui/kit';
 import { useAdminAction, useSettings } from '@/features/api';
 import type { PortfolioSettings } from '@/types';
 import { useAdmin } from './AdminLayout';
@@ -51,12 +51,12 @@ function SettingsForm({ initial }: { initial: PortfolioSettings }) {
             <Field label="Monthly amount (Rs)"><Input type="number" min="0" step="any" value={f.contributionAmount} onChange={(e) => setF({ ...f, contributionAmount: Number(e.target.value) })} /></Field>
             <Field label="Due day (1–28)"><Input type="number" min="1" max="28" value={f.dueDay} onChange={(e) => setF({ ...f, dueDay: Number(e.target.value) })} /></Field>
             <Field label="First contribution month"><Input type="month" value={f.startMonth} onChange={(e) => setF({ ...f, startMonth: e.target.value })} required /></Field>
-            <Field label="Grace days" hint="Days after the due day before a payment counts as late."><Input type="number" min="0" max="60" value={f.graceDays} onChange={(e) => setF({ ...f, graceDays: Number(e.target.value) })} /></Field>
-            <Field label="Late fee (Rs)" hint="Added to what a late member owes for that month."><Input type="number" min="0" step="any" value={f.lateFee} onChange={(e) => setF({ ...f, lateFee: Number(e.target.value) })} /></Field>
+            <Field label="Grace days"><Input type="number" min="0" max="60" value={f.graceDays} onChange={(e) => setF({ ...f, graceDays: Number(e.target.value) })} /></Field>
+            <Field label="Late fee (Rs)"><Input type="number" min="0" step="any" value={f.lateFee} onChange={(e) => setF({ ...f, lateFee: Number(e.target.value) })} /></Field>
           </div>
         </Card>
         <Card>
-          <CardHeader title="Where members pay" subtitle="Shown on the member's “Pay this month” screen." />
+          <CardHeader title="Where members pay" />
           <div className="grid gap-3 p-4 sm:grid-cols-2">
             <Field label="Bank name"><Input {...pd('bankName')} maxLength={120} /></Field>
             <Field label="Branch"><Input {...pd('branch')} maxLength={120} /></Field>
@@ -87,7 +87,6 @@ export function SettingsPage() {
   const q = useSettings(id);
   return (
     <div className="max-w-3xl">
-      <PageHeader title="Settings" />
       <Q q={q}>{(s) => <SettingsForm initial={s} />}</Q>
     </div>
   );

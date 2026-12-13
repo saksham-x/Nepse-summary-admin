@@ -52,21 +52,21 @@ export function App() {
                 <Route path="roles" element={<RolesPage />} />
                 <Route path="groups" element={<GroupsPage />} />
                 <Route path="audit" element={<ConsoleAuditPage />} />
-              </Route>
-              <Route path="portfolios/:portfolioId" element={<RequireAuth><AdminLayout /></RequireAuth>}>
-                <Route index element={<DashboardPage />} />
-                <Route path="members" element={<MembersPage />} />
-                <Route path="members/:membershipId" element={<MemberDetailPage />} />
-                <Route path="deposits" element={<DepositsPage />} />
-                <Route path="tracker" element={<TrackerPage />} />
-                <Route path="holdings" element={<HoldingsPage />} />
-                <Route path="holdings/:holdingId" element={<HoldingDetailPage />} />
-                <Route path="transactions" element={<TransactionsPage />} />
-                <Route path="cash" element={<CashPage />} />
-                <Route path="exits" element={<ExitsPage />} />
-                <Route path="reports" element={<ReportsPage />} />
-                <Route path="settings" element={<SettingsPage />} />
-                <Route path="audit" element={<AuditPage />} />
+                <Route path="portfolios/:portfolioId" element={<AdminLayout />}>
+                  <Route index element={<DashboardPage />} />
+                  <Route path="members" element={<MembersPage />} />
+                  <Route path="members/:membershipId" element={<MemberDetailPage />} />
+                  <Route path="deposits" element={<DepositsPage />} />
+                  <Route path="tracker" element={<TrackerPage />} />
+                  <Route path="holdings" element={<HoldingsPage />} />
+                  <Route path="holdings/:holdingId" element={<HoldingDetailPage />} />
+                  <Route path="transactions" element={<TransactionsPage />} />
+                  <Route path="cash" element={<CashPage />} />
+                  <Route path="exits" element={<ExitsPage />} />
+                  <Route path="reports" element={<ReportsPage />} />
+                  <Route path="settings" element={<SettingsPage />} />
+                  <Route path="audit" element={<AuditPage />} />
+                </Route>
               </Route>
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Card } from '@/components/ui/Card';
 import { Button, Field, FormError, Input } from '@/components/ui/Form';
-import { ExitBadge, Modal, PageHeader, Q } from '@/components/ui/kit';
+import { ExitBadge, Modal, Q } from '@/components/ui/kit';
 import { EmptyState } from '@/components/ui/States';
 import { useAdminAction, useExits } from '@/features/api';
 import { formatDateNpt, formatRs, formatUnits } from '@/lib/format';
@@ -22,7 +22,6 @@ export function ExitsPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Exits" subtitle="Approving fixes the payout at today's NAV. Marking it paid records the cash out, redeems the units and closes the membership." />
       <FormError error={act.error} />
       <Card>
         <Q q={q}>

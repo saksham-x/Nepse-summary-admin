@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Link } from 'react-router';
-import { Card, CardHeader } from '@/components/ui/Card';
+import { Link, useSearchParams } from 'react-router';
+import { Card } from '@/components/ui/Card';
 import { Button, Field, FormError, Input, Textarea } from '@/components/ui/Form';
 import { Modal, PageHeader, Q, Table } from '@/components/ui/kit';
-import { Code } from '@/components/ui/States';
+import { Tabs } from '@/components/ui/Tabs';
 import { PERM, useCan, useConsoleAction, usePermissions, useRoles } from '@/features/console';
 import type { ConsolePermission, ConsoleRole } from '@/types';
 
@@ -37,11 +37,11 @@ function RoleModal({ role, permissions, open, onClose }: { role: ConsoleRole | n
       <form onSubmit={submit} className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Name"><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required minLength={2} maxLength={80} placeholder="e.g. Support staff" /></Field>
-          <Field label="Key" hint={role ? 'Used in code; never changes.' : 'Made from the name.'}><Input value={role?.key ?? (form.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || '')} disabled /></Field>
+          <Field label="Key"><Input value={role?.key ?? (form.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || '')} disabled /></Field>
         </div>
         <Field label="Description"><Textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} maxLength={255} className="min-h-14" /></Field>
         <fieldset className="space-y-3">
-          <legend className="text-xs font-medium text-ink-2">Permissions {role?.locked && <span className="text-ink-3">(the admin role always has all of them)</span>}</legend>
+          <legend className="text-xs font-medium text-ink-2">Permissions</legend>
           {grouped(permissions).map(([group, list]) => (
             <div key={group}>
               <p className="mb-1 text-[11px] font-semibold tracking-wide text-ink-3 uppercase">{group}</p>
@@ -79,13 +79,11 @@ function PermissionModal({ open, onClose, groups }: { open: boolean; onClose: ()
   return (
     <Modal open={open} onClose={onClose} title="New permission">
       <form onSubmit={submit} className="space-y-4">
-        <p className="text-sm text-ink-2">
-          Custom permissions are labels you can grant to roles. The API only enforces the built-in ones, so a new permission takes effect once code checks it.
-        </p>
+        <p className="text-sm text-ink-2">The API only enforces built-in permissions; a new one takes effect once code checks it.</p>
         <Field label="Key" hint="Dotted lowercase words, e.g. reports.export">
           <Input value={form.key} onChange={(e) => setForm({ ...form, key: e.target.value.toLowerCase() })} required pattern="[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+" maxLength={80} className="font-mono" />
         </Field>
-        <Field label="Group" hint="Heading it's listed under.">
+        <Field label="Group">
           <Input value={form.group} onChange={(e) => setForm({ ...form, group: e.target.value })} required maxLength={60} list="permission-groups" />
           <datalist id="permission-groups">{groups.map((g) => <option key={g} value={g} />)}</datalist>
         </Field>
@@ -108,6 +106,8 @@ export function RolesPage() {
   const act = useConsoleAction();
   const [editing, setEditing] = useState<ConsoleRole | 'new' | null>(null);
   const [newPermission, setNewPermission] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const tab = params.get('tab') === 'matrix' ? 'matrix' : 'roles';
   const groups = useMemo(() => [...new Set(permissions.data?.map((p) => p.group) ?? [])], [permissions.data]);
 
   const toggle = (role: ConsoleRole, key: string) => {
@@ -119,112 +119,113 @@ export function RolesPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader
-        title="Roles & permissions"
-        subtitle="A role is a set of permissions. Each user has one role; changes apply right away."
+      <PageHeader title="Roles & permissions" />
+      <FormError error={act.error} />
+      <Tabs
+        label="Roles and permissions"
+        value={tab}
+        onChange={(t) => setParams(t === 'roles' ? {} : { tab: t }, { replace: true })}
+        tabs={[
+          { value: 'roles', label: 'Roles', count: roles.data?.length },
+          { value: 'matrix', label: 'Permission matrix', count: permissions.data?.length },
+        ]}
         actions={manage && (
           <>
             <Button variant="secondary" onClick={() => setNewPermission(true)}>New permission</Button>
             <Button onClick={() => setEditing('new')}>New role</Button>
           </>
         )}
-      />
-      <FormError error={act.error} />
-
-      <Q q={roles}>
-        {(list) => (
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {list.map((r) => (
-              <Card key={r.id} className="flex flex-col p-4">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <h2 className="font-semibold text-ink-1">{r.name}</h2>
-                    <p className="font-mono text-[11px] text-ink-3">{r.key}{r.isSystem && ' · built in'}</p>
-                  </div>
-                  {can(PERM.USERS_VIEW) ? (
-                    <Link to={`/users?roleId=${r.id}`} className="tabular text-sm text-accent underline">{r.userCount} user{r.userCount === 1 ? '' : 's'}</Link>
-                  ) : (
-                    <span className="tabular text-sm text-ink-2">{r.userCount} user{r.userCount === 1 ? '' : 's'}</span>
-                  )}
-                </div>
-                {r.description && <p className="mt-2 text-sm text-ink-2">{r.description}</p>}
-                <p className="mt-2 text-xs text-ink-3">{r.locked ? 'Every permission' : r.permissions.length === 0 ? 'No console permissions: joins groups by invitation.' : `${r.permissions.length} permission${r.permissions.length === 1 ? '' : 's'}`}</p>
-                {manage && (
-                  <div className="mt-auto flex gap-2 pt-3">
-                    <Button variant="secondary" onClick={() => setEditing(r)}>Edit</Button>
-                    {!r.isSystem && <Button variant="ghost" onClick={() => removeRole(r)}>Delete</Button>}
-                  </div>
-                )}
-              </Card>
-            ))}
-          </div>
-        )}
-      </Q>
-
-      <Card>
-        <CardHeader title="Permission matrix" subtitle={manage ? 'Tick a box to grant a permission to a role. The admin role always has everything.' : 'Which role can do what.'} />
-        <Q
-          q={{
-            isPending: permissions.isPending || roles.isPending,
-            error: permissions.error ?? roles.error,
-            data: permissions.data && roles.data ? { perms: permissions.data, roles: roles.data } : undefined,
-            refetch: () => Promise.all([permissions.refetch(), roles.refetch()]),
-          }}
-        >
-          {({ perms, roles: rs }) => (
-            <Table>
-              <thead>
-                <tr>
-                  <th>Permission</th>
-                  {rs.map((r) => <th key={r.id} className="text-center!">{r.name}</th>)}
-                  {manage && <th />}
-                </tr>
-              </thead>
-              <tbody>
-                {grouped(perms).map(([group, list]) => [
-                  <tr key={`g-${group}`} className="bg-surface-2/60">
-                    <td colSpan={rs.length + 2} className="text-[11px] font-semibold tracking-wide text-ink-3 uppercase">{group}</td>
-                  </tr>,
-                  ...list.map((p) => (
-                    <tr key={p.key}>
-                      <td>
-                        <span className="text-ink-1">{p.description ?? p.key}</span>
-                        <span className="block font-mono text-[11px] text-ink-3">{p.key}{!p.isSystem && ' · custom'}</span>
-                      </td>
-                      {rs.map((r) => {
-                        const on = r.permissions.includes(p.key);
-                        if (!manage || r.locked) {
-                          return (
-                            <td key={r.id} className="text-center">
-                              {on ? <span className="font-semibold text-good" aria-label={`${r.name} has ${p.key}`}>✓</span> : <span className="text-ink-3" aria-label={`${r.name} lacks ${p.key}`}>–</span>}
-                            </td>
-                          );
-                        }
-                        return (
-                          <td key={r.id} className="text-center">
-                            <input
-                              type="checkbox"
-                              aria-label={`${r.name}: ${p.key}`}
-                              className="size-4 accent-[var(--accent)]"
-                              checked={on}
-                              disabled={act.isPending}
-                              onChange={() => toggle(r, p.key)}
-                            />
-                          </td>
-                        );
-                      })}
-                      {manage && <td className="text-right">{!p.isSystem && <Button variant="ghost" onClick={() => removePermission(p)}>Delete</Button>}</td>}
+      >
+        {tab === 'roles' ? (
+          <Q q={roles}>
+            {(list) => (
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {list.map((r) => (
+                  <Card key={r.id} className="flex flex-col p-4">
+                    <div className="flex items-start justify-between gap-2">
+                      <h2 className="font-semibold text-ink-1">{r.name}</h2>
+                      {can(PERM.USERS_VIEW) ? (
+                        <Link to={`/users?roleId=${r.id}`} className="tabular text-sm text-accent underline">{r.userCount} user{r.userCount === 1 ? '' : 's'}</Link>
+                      ) : (
+                        <span className="tabular text-sm text-ink-2">{r.userCount} user{r.userCount === 1 ? '' : 's'}</span>
+                      )}
+                    </div>
+                    {r.description && <p className="mt-2 text-sm text-ink-2">{r.description}</p>}
+                    <p className="mt-2 text-xs text-ink-3">{r.locked ? 'All permissions' : `${r.permissions.length} permission${r.permissions.length === 1 ? '' : 's'}`}</p>
+                    {manage && (
+                      <div className="mt-auto flex gap-2 pt-3">
+                        <Button variant="secondary" onClick={() => setEditing(r)}>Edit</Button>
+                        {!r.isSystem && <Button variant="ghost" onClick={() => removeRole(r)}>Delete</Button>}
+                      </div>
+                    )}
+                  </Card>
+                ))}
+              </div>
+            )}
+          </Q>
+        ) : (
+          <Card>
+            <Q
+              q={{
+                isPending: permissions.isPending || roles.isPending,
+                error: permissions.error ?? roles.error,
+                data: permissions.data && roles.data ? { perms: permissions.data, roles: roles.data } : undefined,
+                refetch: () => Promise.all([permissions.refetch(), roles.refetch()]),
+              }}
+            >
+              {({ perms, roles: rs }) => (
+                <Table>
+                  <thead>
+                    <tr>
+                      <th>Permission</th>
+                      {rs.map((r) => <th key={r.id} className="text-center!">{r.name}</th>)}
+                      {manage && <th />}
                     </tr>
-                  )),
-                ])}
-              </tbody>
-            </Table>
-          )}
-        </Q>
-      </Card>
-      <p className="text-xs text-ink-3">
-        Group roles are separate: inside a group, its manager is the group's <Code>admin</Code> and investors are <Code>members</Code>. Those are set from each group's Members page.
-      </p>
+                  </thead>
+                  <tbody>
+                    {grouped(perms).map(([group, list]) => [
+                      <tr key={`g-${group}`} className="bg-surface-2/60">
+                        <td colSpan={rs.length + 2} className="text-[11px] font-semibold tracking-wide text-ink-3 uppercase">{group}</td>
+                      </tr>,
+                      ...list.map((p) => (
+                        <tr key={p.key}>
+                          <td>
+                            <span className="text-ink-1">{p.description ?? p.key}</span>
+                            <span className="block font-mono text-[11px] text-ink-3">{p.key}{!p.isSystem && ' · custom'}</span>
+                          </td>
+                          {rs.map((r) => {
+                            const on = r.permissions.includes(p.key);
+                            if (!manage || r.locked) {
+                              return (
+                                <td key={r.id} className="text-center">
+                                  {on ? <span className="font-semibold text-good" aria-label={`${r.name} has ${p.key}`}>✓</span> : <span className="text-ink-3" aria-label={`${r.name} lacks ${p.key}`}>–</span>}
+                                </td>
+                              );
+                            }
+                            return (
+                              <td key={r.id} className="text-center">
+                                <input
+                                  type="checkbox"
+                                  aria-label={`${r.name}: ${p.key}`}
+                                  className="size-4 accent-[var(--accent)]"
+                                  checked={on}
+                                  disabled={act.isPending}
+                                  onChange={() => toggle(r, p.key)}
+                                />
+                              </td>
+                            );
+                          })}
+                          {manage && <td className="text-right">{!p.isSystem && <Button variant="ghost" onClick={() => removePermission(p)}>Delete</Button>}</td>}
+                        </tr>
+                      )),
+                    ])}
+                  </tbody>
+                </Table>
+              )}
+            </Q>
+          </Card>
+        )}
+      </Tabs>
 
       {permissions.data && (
         <RoleModal role={editing === 'new' ? null : editing} permissions={permissions.data} open={editing !== null} onClose={() => setEditing(null)} />

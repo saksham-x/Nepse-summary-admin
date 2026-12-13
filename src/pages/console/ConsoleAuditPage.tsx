@@ -23,7 +23,7 @@ export function ConsoleAuditPage() {
   const q = useConsoleAudit(action, cursors[cursors.length - 1]);
   return (
     <div className="space-y-4">
-      <PageHeader title="Audit log" subtitle="Everything that happened across the platform: who, what and when. Entries can't be edited or deleted." />
+      <PageHeader title="Audit log" />
       <Select aria-label="Area" value={action} onChange={(e) => { setAction(e.target.value); setCursors([]); }} className="w-60">
         {AREAS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
       </Select>

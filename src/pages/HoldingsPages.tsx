@@ -68,7 +68,7 @@ function HoldingEditor({ initial, holdingId, onDone }: { initial?: Holding & { n
       <Field label="Name"><Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required maxLength={160} placeholder="e.g. Nabil Bank Limited" /></Field>
       {listed && (
         <>
-          <Field label="NEPSE symbol" hint="Needed for NEPSE price sync."><Input value={f.symbol} onChange={(e) => setF({ ...f, symbol: e.target.value.toUpperCase() })} maxLength={20} placeholder="NABIL" /></Field>
+          <Field label="NEPSE symbol"><Input value={f.symbol} onChange={(e) => setF({ ...f, symbol: e.target.value.toUpperCase() })} maxLength={20} placeholder="NABIL" /></Field>
           <Field label="Price source">
             <Select value={f.priceSource} onChange={(e) => setF({ ...f, priceSource: e.target.value as HoldingForm['priceSource'] })}>
               <option value="NEPSE">NEPSE auto-sync</option>
@@ -123,9 +123,7 @@ export function HoldingsPage() {
   return (
     <div className="space-y-4">
       <PageHeader
-        title="Holdings"
-        subtitle="Quantities and cost come from the transactions; prices from NEPSE or entered manually."
-        actions={
+                actions={
           <>
             {canLead && <Button variant="secondary" onClick={() => sync(false)} busy={act.isPending}>Apply latest NEPSE prices</Button>}
             {canLead && <Button variant="secondary" onClick={() => sync(true)} busy={act.isPending} title="Fetches each symbol from NEPSE first; slower">Refresh from NEPSE</Button>}
@@ -236,7 +234,7 @@ export function HoldingDetailPage() {
               <Card>
                 <CardHeader
                   title="Documents"
-                  subtitle="PDF, images, Word or Excel, up to 5 MB. Members can download them."
+                  subtitle="PDF, images, Word or Excel · max 5 MB"
                   actions={canAdmin && (
                     <>
                       <input ref={fileRef} type="file" className="sr-only" accept=".pdf,.png,.jpg,.jpeg,.webp,.docx,.xlsx" onChange={(e) => e.target.files?.[0] && void uploadFile(e.target.files[0])} />

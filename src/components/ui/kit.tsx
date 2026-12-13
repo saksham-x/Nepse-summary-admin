@@ -6,13 +6,16 @@ import { cn } from '@/lib/cn';
 import { direction, formatPercent, formatRsSigned } from '@/lib/format';
 import type { ContributionStatus, DepositStatus, ExitRequest } from '@/types';
 
-export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
+export function PageHeader({ title, subtitle, actions }: { title?: string; subtitle?: ReactNode; actions?: ReactNode }) {
+  if (!title && !subtitle && !actions) return null;
   return (
-    <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <h1 className="text-xl font-semibold text-ink-1">{title}</h1>
-        {subtitle && <p className="mt-0.5 text-sm text-ink-2">{subtitle}</p>}
-      </div>
+    <div className={cn('mb-4 flex flex-wrap items-end gap-3', title || subtitle ? 'justify-between' : 'justify-end')}>
+      {(title || subtitle) && (
+        <div>
+          {title && <h1 className="text-xl font-semibold text-ink-1">{title}</h1>}
+          {subtitle && <p className="mt-0.5 text-sm text-ink-2">{subtitle}</p>}
+        </div>
+      )}
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </div>
   );

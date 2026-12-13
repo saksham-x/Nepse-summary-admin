@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, NavLink, Outlet } from 'react-router';
+import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { Button } from '@/components/ui/Form';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { config } from '@/config';
@@ -25,6 +25,7 @@ export function ConsoleLayout() {
   const stats = useConsoleStats(can(PERM.DASHBOARD_VIEW));
   const pending = stats.data?.users.pending ?? 0;
   const nav = NAV.filter((n) => !n.perm || can(n.perm));
+  const inGroup = useLocation().pathname.startsWith('/portfolios/');
 
   return (
     <div className="min-h-dvh bg-surface-0 md:flex">
@@ -45,7 +46,7 @@ export function ConsoleLayout() {
                   end={n.to === '/'}
                   to={n.to}
                   onClick={() => setNavOpen(false)}
-                  className={({ isActive }) => cn('flex items-center justify-between rounded-md px-3 py-1.5 text-sm', isActive ? 'bg-surface-2 font-medium text-ink-1' : 'text-ink-2 hover:bg-surface-2 hover:text-ink-1')}
+                  className={({ isActive }) => cn('flex items-center justify-between rounded-md px-3 py-1.5 text-sm', isActive || (inGroup && n.to === '/groups') ? 'bg-surface-2 font-medium text-ink-1' : 'text-ink-2 hover:bg-surface-2 hover:text-ink-1')}
                 >
                   {n.label}
                   {n.badge === 'pending' && pending > 0 && (
@@ -72,8 +73,10 @@ export function ConsoleLayout() {
           </div>
         </nav>
       </aside>
-      <main className="min-w-0 flex-1 px-4 py-5 md:px-6">
+      <main className="min-w-0 flex-1 px-4 py-5 md:px-8">
+        <div className="mx-auto max-w-7xl">
         <Outlet />
+        </div>
       </main>
     </div>
   );

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Card } from '@/components/ui/Card';
 import { Button, Select } from '@/components/ui/Form';
-import { PageHeader, Q, Table } from '@/components/ui/kit';
+import { Q, Table } from '@/components/ui/kit';
 import { useAudit } from '@/features/api';
 import { formatInstantNpt } from '@/lib/format';
 import { useAdmin } from './AdminLayout';
@@ -29,7 +29,6 @@ export function AuditPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Audit log" subtitle="Every action with who, what and when. Entries can't be edited or deleted, not even by the database user." />
       <Select aria-label="Area" value={action} onChange={(e) => { setAction(e.target.value); setCursors([]); }} className="w-56">
         {AREAS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
       </Select>

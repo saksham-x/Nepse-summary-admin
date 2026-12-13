@@ -129,9 +129,7 @@ export function TransactionsPage() {
   return (
     <div className="space-y-4">
       <PageHeader
-        title="Transactions"
-        subtitle="Every change needs a note, and edits and reversals are kept in the audit log. Deposits and exit payouts are managed on their own pages."
-        actions={canAdmin && <Button onClick={() => setCreating(true)}>Record transaction</Button>}
+                actions={canAdmin && <Button onClick={() => setCreating(true)}>Record transaction</Button>}
       />
       <Select aria-label="Filter by type" value={filter} onChange={(e) => setFilter(e.target.value)} className="w-48">
         <option value="">All types</option>
