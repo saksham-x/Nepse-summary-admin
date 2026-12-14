@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Navigate, useSearchParams } from 'react-router';
 import { Card } from '@/components/ui/Card';
-import { Button, Field, FormError, Input } from '@/components/ui/Form';
+import { Button, Field, FormError, Input, PasswordInput } from '@/components/ui/Form';
 import { config } from '@/config';
 import { useLogin, useMe } from '@/features/api';
 
@@ -32,7 +32,7 @@ export function LoginPage() {
               <Input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus />
             </Field>
             <Field label="Password">
-              <Input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+              <PasswordInput autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
             </Field>
             <FormError error={login.error} />
             <Button type="submit" className="w-full" busy={login.isPending}>Log in</Button>

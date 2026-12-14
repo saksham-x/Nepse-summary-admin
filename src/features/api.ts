@@ -43,8 +43,8 @@ export function useLogout() {
   return useMutation({
     mutationFn: () => apiSend('POST', '/auth/logout'),
     onSuccess: () => {
-      qc.clear();
       qc.setQueryData(ME_KEY, null);
+      qc.removeQueries({ predicate: (q) => q.queryKey[0] !== ME_KEY[0] });
     },
   });
 }

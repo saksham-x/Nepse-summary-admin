@@ -314,7 +314,7 @@ export interface AdminMember extends MemberNumbers {
 
 export interface AdminMembers {
   members: AdminMember[];
-  invitations: { id: number; email: string; role: MemberRole; createdAt: string }[];
+  invitations: { id: number; email: string; role: MemberRole; autoJoin: boolean; createdAt: string }[];
 }
 
 export interface AdminMemberDetail {
@@ -383,6 +383,23 @@ export interface ConsoleUser {
   approvedAt: string | null;
   lastLoginAt: string | null;
   createdAt: string;
+  joinRequests: JoinRequest[];
+}
+
+export interface JoinRequest {
+  invitationId: number;
+  portfolioId: number;
+  portfolioName: string;
+  requestedBy: string | null;
+  createdAt: string;
+}
+
+export interface GroupCandidate {
+  id: number;
+  name: string;
+  email: string;
+  phone: string | null;
+  role: RoleRef | null;
 }
 
 export interface ConsoleUserDetail extends ConsoleUser {

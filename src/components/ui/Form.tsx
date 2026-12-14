@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react';
+import { useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import { describeError } from '@/lib/error-messages';
 import { cn } from '@/lib/cn';
 
@@ -16,6 +16,31 @@ export function Field({ label, hint, children, className }: { label: string; hin
 }
 
 export const Input = ({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) => <input {...props} className={control(className)} />;
+export function PasswordInput({ className, visible, onVisibleChange, ...props }: Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> & { visible?: boolean; onVisibleChange?: (v: boolean) => void }) {
+  const [own, setOwn] = useState(false);
+  const shown = visible ?? own;
+  const toggle = () => (onVisibleChange ? onVisibleChange(!shown) : setOwn(!shown));
+  return (
+    <div className={cn('relative', /(^|\s)w-/.test(className ?? '') ? '' : 'w-full')}>
+      <input {...props} type={shown ? 'text' : 'password'} className={cn('w-full pr-9', base, className)} />
+      <button
+        type="button"
+        onClick={toggle}
+        aria-label={shown ? 'Hide password' : 'Show password'}
+        aria-pressed={shown}
+        title={shown ? 'Hide password' : 'Show password'}
+        className="absolute inset-y-0 right-0 grid w-9 place-items-center rounded-r-md text-ink-3 hover:text-ink-1 focus-visible:text-ink-1 focus-visible:outline-none"
+      >
+        <svg aria-hidden viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+          <circle cx="12" cy="12" r="3" />
+          {shown && <path d="M3 3l18 18" />}
+        </svg>
+      </button>
+    </div>
+  );
+}
+
 export const Select = ({ className, ...props }: SelectHTMLAttributes<HTMLSelectElement>) => <select {...props} className={control(className)} />;
 export const Textarea = ({ className, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement>) => <textarea {...props} className={control(cn('min-h-20', className))} />;
 

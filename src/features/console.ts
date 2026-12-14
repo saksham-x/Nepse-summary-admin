@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiData, apiGet, apiSend } from '@/lib/api-client';
-import type { AuditEntry, ConsoleGroup, MemberRole, MyGroup, ConsolePermission, ConsoleRole, ConsoleStats, ConsoleUserDetail, ConsoleUsersPage, RoleRef, UserStatus } from '@/types';
+import type { AuditEntry, ConsoleGroup, GroupCandidate, MemberRole, MyGroup, ConsolePermission, ConsoleRole, ConsoleStats, ConsoleUserDetail, ConsoleUsersPage, RoleRef, UserStatus } from '@/types';
 import { ME_KEY, useMe } from './api';
 
 export const PERM = {
@@ -15,6 +15,7 @@ export const PERM = {
   GROUPS_CREATE: 'groups.create',
   GROUPS_VIEW_ALL: 'groups.view_all',
   GROUPS_ASSIGN_ROLES: 'groups.assign_roles',
+  GROUPS_ADD_MEMBERS: 'groups.add_members',
   AUDIT_VIEW: 'audit.view',
 } as const;
 
@@ -35,6 +36,24 @@ export function useSetGroupRole(portfolioId: number) {
   return useMutation({
     mutationFn: ({ membershipId, role }: { membershipId: number; role: MemberRole }) => apiSend('PATCH', `${C}/groups/${portfolioId}/members/${membershipId}`, { role }),
     onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['p', portfolioId] }), qc.invalidateQueries({ queryKey: ['console'] }), qc.invalidateQueries({ queryKey: ME_KEY })]),
+  });
+}
+
+export const useGroupCandidates = (portfolioId: number, search: string, enabled: boolean) =>
+  useQuery({
+    queryKey: ckey('candidates', portfolioId, search),
+    queryFn: ({ signal }) => apiData<GroupCandidate[]>(`${C}/groups/${portfolioId}/candidates`, { params: { search: search || undefined }, signal }),
+    enabled,
+    placeholderData: (prev) => prev,
+  });
+
+export type AddMemberResult = { data: { status: 'added' | 'pending'; userId: number } };
+
+export function useAddGroupMember(portfolioId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ path, body }: { path: '/members' | '/members/new'; body: unknown }) => apiSend<AddMemberResult>('POST', `${C}/groups/${portfolioId}${path}`, body),
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['p', portfolioId] }), qc.invalidateQueries({ queryKey: ['console'] })]),
   });
 }
 

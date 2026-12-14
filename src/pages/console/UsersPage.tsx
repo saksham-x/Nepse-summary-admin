@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { Card } from '@/components/ui/Card';
 import { DataTable, CellMain, Pager } from '@/components/ui/DataTable';
-import { Button, Field, FormError, Input, Select, Textarea } from '@/components/ui/Form';
+import { Button, Field, FormError, Input, PasswordInput, Select, Textarea } from '@/components/ui/Form';
 import { Modal, Q } from '@/components/ui/kit';
 import { EmptyState } from '@/components/ui/States';
 import { ActionMenu } from '@/components/ui/ActionMenu';
@@ -16,6 +16,9 @@ import { RoleChip, UserStatusBadge } from './shared';
 export const STATUS_ORDER: UserStatus[] = ['PENDING', 'ACTIVE', 'SUSPENDED', 'REJECTED'];
 export const STATUS_LABEL: Record<UserStatus, string> = { PENDING: 'Pending', ACTIVE: 'Active', SUSPENDED: 'Suspended', REJECTED: 'Rejected' };
 const STATUSES = new Set<string>(STATUS_ORDER);
+
+export const joinSummary = (u: ConsoleUser) =>
+  u.joinRequests.length ? `Added by ${u.joinRequests[0]!.requestedBy ?? 'a manager'} to ${u.joinRequests.map((r) => r.portfolioName).join(', ')}` : undefined;
 
 function ApproveModal({ user, open, onClose }: { user: ConsoleUser; open: boolean; onClose: () => void }) {
   const roles = useAssignableRoles();
@@ -37,7 +40,13 @@ function ApproveModal({ user, open, onClose }: { user: ConsoleUser; open: boolea
           <dt className="text-ink-3">Email</dt><dd className="text-ink-1">{user.email}</dd>
           <dt className="text-ink-3">Phone</dt><dd className="text-ink-1">{user.phone ?? '—'}</dd>
           <dt className="text-ink-3">Signed up</dt><dd className="text-ink-1">{formatInstantNpt(user.createdAt)}</dd>
+          {user.joinRequests.length > 0 && <><dt className="text-ink-3">Requested by</dt><dd className="text-ink-1">{[...new Set(user.joinRequests.map((r) => r.requestedBy ?? 'a manager'))].join(', ')}</dd></>}
         </dl>
+        {user.joinRequests.length > 0 && (
+          <p className="rounded-md border border-accent/40 bg-accent/10 px-3 py-2 text-sm text-ink-1">
+            Approving also adds them to {user.joinRequests.map((r) => r.portfolioName).join(', ')} as an investor.
+          </p>
+        )}
         <Field label="Role" hint={chosen?.description ?? undefined}>
           <Select value={roleId} onChange={(e) => setRoleId(Number(e.target.value))} disabled={!roles.data} required>
             {roles.data?.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
@@ -63,7 +72,7 @@ function RejectModal({ user, open, onClose }: { user: ConsoleUser; open: boolean
   return (
     <Modal open={open} onClose={onClose} title={`Reject ${user.name}?`}>
       <form onSubmit={submit} className="space-y-4">
-        <p className="text-sm text-ink-2">They won't be able to log in. They see the reason when they try. You can still approve them later from the Rejected list.</p>
+        <p className="text-sm text-ink-2">They won't be able to log in. They see the reason when they try.{user.joinRequests.length > 0 && ` They also won't be added to ${user.joinRequests.map((r) => r.portfolioName).join(', ')}, and the manager is told.`} You can still approve them later from the Rejected list.</p>
         <Field label="Reason (optional)">
           <Textarea value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} placeholder="e.g. We couldn't verify who you are" />
         </Field>
@@ -114,13 +123,12 @@ function PasswordInputs({ value, confirm, onChange, autoFocus }: { value: string
     <>
       <Field label="Password" hint="At least 8 characters">
         <div className="flex gap-2">
-          <Input type={show ? 'text' : 'password'} value={value} onChange={(e) => onChange({ password: e.target.value, confirm })} minLength={8} maxLength={200} required autoComplete="new-password" autoFocus={autoFocus} className="font-mono" />
-          <Button variant="secondary" onClick={() => setShow((s) => !s)}>{show ? 'Hide' : 'Show'}</Button>
+          <PasswordInput visible={show} onVisibleChange={setShow} value={value} onChange={(e) => onChange({ password: e.target.value, confirm })} minLength={8} maxLength={200} required autoComplete="new-password" autoFocus={autoFocus} className="font-mono" />
           <Button variant="secondary" onClick={generate}>Generate</Button>
         </div>
       </Field>
       <Field label="Confirm password" hint={mismatch ? <span className="text-critical">Passwords don't match</span> : undefined}>
-        <Input type={show ? 'text' : 'password'} value={confirm} onChange={(e) => onChange({ password: value, confirm: e.target.value })} required autoComplete="new-password" className="font-mono" />
+        <PasswordInput visible={show} onVisibleChange={setShow} value={confirm} onChange={(e) => onChange({ password: value, confirm: e.target.value })} required autoComplete="new-password" className="font-mono" />
       </Field>
     </>
   );
@@ -366,7 +374,7 @@ export function UsersPage() {
                 </EmptyState>
               }
               columns={[
-                { key: 'name', header: 'Name', cell: (u) => <CellMain><Link to={`/users/${u.id}`} className="hover:underline">{u.name}</Link></CellMain> },
+                { key: 'name', header: 'Name', cell: (u) => <CellMain sub={joinSummary(u)}><Link to={`/users/${u.id}`} className="hover:underline">{u.name}</Link></CellMain> },
                 { key: 'contact', header: 'Contact', meta: true, cell: (u) => <>{u.email}<br />{u.phone ?? '—'}</> },
                 { key: 'role', header: 'Role', cell: (u) => <RoleChip role={u.role} /> },
                 { key: 'status', header: 'Status', cell: (u) => <UserStatusBadge status={u.status} /> },
@@ -418,6 +426,7 @@ export function UserDetailPage() {
                 <UserActions user={u} onDeleted={() => navigate('/users', { replace: true })} />
               </div>
               {u.status === 'REJECTED' && u.rejectionReason && <p className="mt-2 text-sm text-ink-2">Rejected: {u.rejectionReason}</p>}
+              {u.status === 'PENDING' && joinSummary(u) && <p className="mt-2 text-sm text-ink-2">{joinSummary(u)}. Approving adds them to the group.</p>}
               <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 border-t border-line pt-3 text-sm sm:grid-cols-3 lg:grid-cols-5">
                 {([
                   ['Email', u.email],

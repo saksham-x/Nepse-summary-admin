@@ -1,14 +1,15 @@
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { DataTable, CellMain } from '@/components/ui/DataTable';
-import { Button, Field, FormError, Input, Notice, Select } from '@/components/ui/Form';
+import { Button, FormError, Notice, Select } from '@/components/ui/Form';
 import { ContributionBadge, DepositBadge, ExitBadge, PageHeader, PnL, Q, StatTile } from '@/components/ui/kit';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { screenshotUrl, useAdminAction, useAdminMembers, useMemberDetail } from '@/features/api';
 import { GROUP_ROLE_LABEL, PERM, useCan, useSetGroupRole } from '@/features/console';
 import { formatDateNpt, formatInstantNpt, formatMonth, formatPercent, formatRs, formatUnits } from '@/lib/format';
 import type { MemberRole } from '@/types';
+import { AddMemberModal } from './AddMemberModal';
 import { useAdmin } from './AdminLayout';
 
 const ROLES: MemberRole[] = ['ADMIN', 'LEADER', 'MEMBER'];
@@ -20,15 +21,10 @@ export function MembersPage() {
   const q = useAdminMembers(id);
   const act = useAdminAction(id);
   const setRole = useSetGroupRole(id);
-  const [invite, setInvite] = useState({ email: '', role: 'MEMBER' as MemberRole });
   const [showPast, setShowPast] = useState(false);
   const [sent, setSent] = useState<string | null>(null);
-
-  const sendInvite = (e: FormEvent) => {
-    e.preventDefault();
-    setSent(null);
-    act.mutate({ method: 'POST', path: '/invitations', body: invite }, { onSuccess: () => { setSent(`Invitation emailed to ${invite.email}.`); setInvite({ email: '', role: 'MEMBER' }); } });
-  };
+  const [adding, setAdding] = useState(false);
+  const canAdd = (canAdmin || can(PERM.GROUPS_ADD_MEMBERS)) && portfolio.status === 'ACTIVE' && portfolio.type !== 'SOLO';
   const resend = (invitationId: number, email: string) => {
     setSent(null);
     act.mutate({ method: 'POST', path: `/invitations/${invitationId}/resend` }, { onSuccess: () => setSent(`Invitation email sent again to ${email}.`) });
@@ -36,24 +32,6 @@ export function MembersPage() {
 
   return (
     <div className="space-y-4">
-      {canAdmin && portfolio.type !== 'SOLO' && (
-        <Card>
-          <CardHeader title={canSetRoles ? 'Invite someone' : 'Invite an investor'} />
-          <form onSubmit={sendInvite} className="flex flex-wrap items-end gap-3 p-4">
-            <Field label="Email" className="min-w-56 flex-1">
-              <Input type="email" value={invite.email} onChange={(e) => setInvite({ ...invite, email: e.target.value })} required />
-            </Field>
-            {canSetRoles && (
-              <Field label="Role in this group">
-                <Select value={invite.role} onChange={(e) => setInvite({ ...invite, role: e.target.value as MemberRole })}>
-                  {ROLES.map((r) => <option key={r} value={r}>{GROUP_ROLE_LABEL[r]}</option>)}
-                </Select>
-              </Field>
-            )}
-            <Button type="submit" busy={act.isPending}>Send invitation</Button>
-          </form>
-        </Card>
-      )}
       {sent && <Notice>{sent}</Notice>}
       <FormError error={act.error ?? setRole.error} />
       <Q q={q}>
@@ -65,9 +43,12 @@ export function MembersPage() {
                 <CardHeader
                   title={`${d.members.filter((m) => m.status === 'ACTIVE').length} active members`}
                   actions={
-                    <label className="flex items-center gap-2 text-xs text-ink-2">
-                      <input type="checkbox" checked={showPast} onChange={(e) => setShowPast(e.target.checked)} /> Show former members
-                    </label>
+                    <span className="flex items-center gap-3">
+                      <label className="flex items-center gap-2 text-xs text-ink-2">
+                        <input type="checkbox" checked={showPast} onChange={(e) => setShowPast(e.target.checked)} /> Show former members
+                      </label>
+                      {canAdd && <Button onClick={() => { setSent(null); setAdding(true); }}>Add member</Button>}
+                    </span>
                   }
                 />
                 <DataTable
@@ -119,14 +100,18 @@ export function MembersPage() {
               </Card>
               {d.invitations.length > 0 && (
                 <Card>
-                  <CardHeader title="Pending invitations" />
+                  <CardHeader title="Waiting to join" />
                   <ul className="divide-y divide-line">
                     {d.invitations.map((i) => (
                       <li key={i.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
-                        <span>{i.email} <span className="text-xs text-ink-3">· {GROUP_ROLE_LABEL[i.role]} · sent {formatDateNpt(i.createdAt)}</span></span>
+                        <span className="min-w-0">
+                          {i.email}{' '}
+                          {i.autoJoin ? <StatusBadge status="warning">Waiting for admin approval</StatusBadge> : <span className="text-xs text-ink-3">· invited</span>}
+                          <span className="text-xs text-ink-3"> · {GROUP_ROLE_LABEL[i.role]} · {formatDateNpt(i.createdAt)}</span>
+                        </span>
                         {canAdmin && (
                           <span className="flex gap-1">
-                            <Button variant="ghost" onClick={() => resend(i.id, i.email)}>Resend email</Button>
+                            {!i.autoJoin && <Button variant="ghost" onClick={() => resend(i.id, i.email)}>Resend email</Button>}
                             <Button variant="ghost" onClick={() => act.mutate({ method: 'DELETE', path: `/invitations/${i.id}` })}>Revoke</Button>
                           </span>
                         )}
@@ -139,6 +124,7 @@ export function MembersPage() {
           );
         }}
       </Q>
+      <AddMemberModal open={adding} onClose={() => setAdding(false)} onDone={setSent} portfolioId={id} isManager={canAdmin} canSetRoles={canSetRoles} />
     </div>
   );
 }

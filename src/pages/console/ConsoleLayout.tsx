@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, NavLink, Outlet, useLocation } from 'react-router';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { Button } from '@/components/ui/Form';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { config } from '@/config';
@@ -26,9 +26,10 @@ const NAV: { to: string; label: string; perm?: string; badge?: 'pending' }[] = [
 ];
 
 export function ConsoleLayout() {
-  const me = useMe().data!;
+  const me = useMe().data;
   const can = useCan();
   const logout = useLogout();
+  const navigate = useNavigate();
   const { theme, setTheme } = useTheme();
   const [navOpen, setNavOpen] = useState(false);
   const counts = useUserCounts(can(PERM.USERS_VIEW)).data ?? {};
@@ -52,7 +53,7 @@ export function ConsoleLayout() {
           <img src="/favicon.svg" alt="" className="size-6" />
           <div className="min-w-0 flex-1">
             <Link to="/" className="block truncate text-sm font-semibold text-ink-1">Admin portal</Link>
-            <p className="truncate text-[11px] text-ink-3">{me.role?.name ?? 'No role'} · {me.name}</p>
+            <p className="truncate text-[11px] text-ink-3">{me?.role?.name ?? 'No role'} · {me?.name}</p>
           </div>
           <button type="button" className="rounded border border-line px-2 py-1 text-xs text-ink-2 md:hidden" aria-expanded={navOpen} onClick={() => setNavOpen((o) => !o)}>Menu</button>
         </div>
@@ -128,8 +129,8 @@ export function ConsoleLayout() {
                 { value: 'dark', label: 'Dark' },
               ]}
             />
-            <p className="truncate text-[11px] text-ink-3">{me.email}</p>
-            <Button variant="secondary" className="w-full" onClick={() => logout.mutate()}>Log out</Button>
+            <p className="truncate text-[11px] text-ink-3">{me?.email}</p>
+            <Button variant="secondary" className="w-full" busy={logout.isPending} onClick={() => logout.mutate(undefined, { onSuccess: () => navigate('/login', { replace: true }) })}>Log out</Button>
           </div>
         </nav>
       </aside>

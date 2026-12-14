@@ -6,7 +6,7 @@ import { PageHeader, Q, StatTile } from '@/components/ui/kit';
 import { Tabs } from '@/components/ui/Tabs';
 import { PERM, useCan, useConsoleStats } from '@/features/console';
 import { formatInstantNpt, formatRs } from '@/lib/format';
-import { ApproveButtons } from './UsersPage';
+import { ApproveButtons, joinSummary } from './UsersPage';
 import { MailCard } from './MailCard';
 import { RoleChip } from './shared';
 
@@ -49,7 +49,7 @@ export function ConsoleDashboard() {
                       rowKey={(u) => u.id}
                       empty="Nobody is waiting"
                       columns={[
-                        { key: 'name', header: 'Name', cell: (u) => <CellMain>{can(PERM.USERS_VIEW) ? <Link to={`/users/${u.id}`} className="hover:underline">{u.name}</Link> : u.name}</CellMain> },
+                        { key: 'name', header: 'Name', cell: (u) => <CellMain sub={joinSummary(u)}>{can(PERM.USERS_VIEW) ? <Link to={`/users/${u.id}`} className="hover:underline">{u.name}</Link> : u.name}</CellMain> },
                         { key: 'contact', header: 'Contact', meta: true, cell: (u) => <>{u.email}<br />{u.phone ?? '—'}</> },
                         { key: 'signedUp', header: 'Signed up', meta: true, cell: (u) => formatInstantNpt(u.createdAt) },
                         { key: 'actions', actions: true, hidden: !can(PERM.USERS_APPROVE), cell: (u) => <ApproveButtons user={u} /> },
