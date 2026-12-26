@@ -52,7 +52,7 @@ export function ConsoleLayout() {
         <div className="flex items-center gap-2 px-4 py-3">
           <img src="/favicon.svg" alt="" className="size-6" />
           <div className="min-w-0 flex-1">
-            <Link to="/" className="block truncate text-sm font-semibold text-ink-1">Admin portal</Link>
+            <Link to="/" className="block truncate text-sm font-semibold text-ink-1">Mero Investment</Link>
             <p className="truncate text-[11px] text-ink-3">{me?.role?.name ?? 'No role'} · {me?.name}</p>
           </div>
           <button type="button" className="rounded border border-line px-2 py-1 text-xs text-ink-2 md:hidden" aria-expanded={navOpen} onClick={() => setNavOpen((o) => !o)}>Menu</button>

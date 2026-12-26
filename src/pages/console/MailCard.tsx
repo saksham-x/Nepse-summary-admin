@@ -20,7 +20,7 @@ export function MailCard() {
               <>
                 <p className="flex flex-wrap items-center gap-2"><StatusBadge status="warning">Not sending</StatusBadge> <span className="text-ink-2">SMTP isn't set up, so emails are saved as files.</span></p>
                 <p className="text-xs text-ink-3">
-                  Find them in <Code>nepse-api/{m.outboxDir}</Code>. To really send, set <Code>SMTP_HOST</Code>, <Code>SMTP_USER</Code> and <Code>SMTP_PASS</Code> in nepse-api's <Code>.env</Code> (see <Code>.env.example</Code>) and restart the API.
+                  Find them in <Code>mero-investment-api/{m.outboxDir}</Code>. To really send, set <Code>SMTP_HOST</Code>, <Code>SMTP_USER</Code> and <Code>SMTP_PASS</Code> in mero-investment-api's <Code>.env</Code> (see <Code>.env.example</Code>) and restart the API.
                 </p>
               </>
             )}

@@ -1,8 +1,8 @@
 {
-  "name": "nepse-admin",
+  "name": "mero-investment-admin",
   "version": "1.0.0",
   "private": true,
-  "description": "Portfolio admin portal for nepse-api: members, deposits, holdings, transactions, cash, exits, reports and the audit log",
+  "description": "Portfolio admin portal for mero-investment-api: members, deposits, holdings, transactions, cash, exits, reports and the audit log",
   "type": "module",
   "engines": {
     "node": ">=20.19.0"

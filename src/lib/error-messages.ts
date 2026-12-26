@@ -9,7 +9,7 @@ export function describeError(error: unknown): FriendlyError {
   if (!(error instanceof ApiError)) return { title: 'Something went wrong', description: 'An unexpected error occurred in the app.' };
   switch (error.code) {
     case CLIENT_ERROR.NETWORK_ERROR:
-      return { title: 'API unreachable', description: 'Could not connect to nepse-api. Check that the backend is running (npm run dev in nepse-api).' };
+      return { title: 'API unreachable', description: 'Could not connect to mero-investment-api. Check that the backend is running (npm run dev in mero-investment-api).' };
     case CLIENT_ERROR.INVALID_RESPONSE:
       return { title: 'Unexpected response', description: `${error.message}. Check VITE_API_BASE_URL and the dev proxy target.` };
     case 'INVALID_CREDENTIALS':

@@ -1,19 +1,19 @@
-# nepse-admin
+# mero-investment-admin
 
-The portfolio admin portal for [nepse-api](../nepse-api). Group admins and leaders use it to run a portfolio: members, deposits, contributions, holdings, transactions, cash, exits, reports and the audit log. Members use the member area in [nepse-summary-frontend](../nepse-summary-frontend); platform admins use its `/platform-admin`.
+The portfolio admin portal for [mero-investment-api](../mero-investment-api). Group admins and leaders use it to run a portfolio: members, deposits, contributions, holdings, transactions, cash, exits, reports and the audit log. Members use the member area in [mero-investment-frontend](../mero-investment-frontend); platform admins use its `/platform-admin`.
 
 **Stack:** React 19, TypeScript (strict), Vite 7, Tailwind CSS 4, TanStack Query 5, React Router 7. Same look and theme tokens as the frontend.
 
 ## Run it
 
 ```powershell
-cd "D:\Saksham full stack\Nepse-summary\nepse-admin"
+cd "D:\Saksham full stack\Mero Investment\mero-investment-admin"
 npm install
 Copy-Item .env.example .env      # optional: the defaults work with a local backend on port 3000
 npm run dev                      # http://localhost:5174
 ```
 
-Start nepse-api first, and apply its migrations (`npm run db:deploy`). Sign up on the member site, then create a portfolio here. You become its admin.
+Start mero-investment-api first, and apply its migrations (`npm run db:deploy`). Sign up on the member site, then create a portfolio here. You become its admin.
 
 | Command | What it does |
 | --- | --- |
@@ -34,10 +34,10 @@ Start nepse-api first, and apply its migrations (`npm run db:deploy`). Sign up o
 2. Anyone with `users.approve` (admins) sees them under **Users → Pending**, then approves them with a role or rejects them with a reason.
 3. Roles: **admin** (everything, including roles and permissions), **manager** (creates groups and invites people by email), **user** (puts money into the groups they're invited to). Admins can create more roles and permissions under **Roles & permissions**; the permission matrix there edits them in place.
 
-The first admin comes from the seeder in nepse-api:
+The first admin comes from the seeder in mero-investment-api:
 
 ```powershell
-cd ..\nepse-api
+cd ..\mero-investment-api
 npm run db:deploy
 npm run db:seed:admin          # roles, permissions, and the admin account
 ```
@@ -84,5 +84,5 @@ src/
   features/api.ts every query and mutation against /portfolios/:id/admin
   lib/            api client, formatting, theme, error text
   pages/          one file per section; AdminLayout holds the sidebar and role context
-  types.ts        response shapes (mirrors nepse-api)
+  types.ts        response shapes (mirrors mero-investment-api)
 ```
