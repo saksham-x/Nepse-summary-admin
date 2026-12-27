@@ -24,7 +24,7 @@ Start mero-investment-api first, and apply its migrations (`npm run db:deploy`).
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `VITE_API_BASE_URL` | `/api/v1` | Where the browser sends API calls. Keep the default to use the proxy. |
+| `VITE_API_BASE_URL` | `/api/admin/v1` | Where the browser sends API calls. Keep the default to use the proxy. It must end in `/api/admin/v1`: that path has its own login cookie, so this portal and the member site are logged in separately. |
 | `VITE_API_PROXY_TARGET` | `http://localhost:3000` | Backend address for the dev/preview proxy |
 | `VITE_MEMBER_APP_URL` | `http://localhost:5173` | The member site, for sign-up and "Open member view" links |
 
